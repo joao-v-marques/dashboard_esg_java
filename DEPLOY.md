@@ -10,6 +10,8 @@ Navegador (rede interna) ──HTTP :80──> nginx (host)
                                           ▼
                               [container app] ──rede docker──> [container postgres]
                               porta só em 127.0.0.1             sem porta publicada
+                                    │
+                              volume dashboard_esg_files (/app/storage)
 ```
 
 Acesso: `http://<ip-da-vm>/dashboard-esg/` (a raiz `/` redireciona para esse endereço).
@@ -19,7 +21,7 @@ Acesso: `http://<ip-da-vm>/dashboard-esg/` (a raiz `/` redireciona para esse end
 | Arquivo | Função |
 |---|---|
 | `Dockerfile` | Build multi-stage: compila com Maven e roda o jar em `eclipse-temurin:21-jre` com usuário não-root |
-| `docker-compose.prod.yaml` | Sobe `app` + `postgres` em produção (volume persistente, restart automático, logs limitados) |
+| `docker-compose.prod.yaml` | Sobe `app` + `postgres` em produção (volumes persistentes do banco e dos arquivos, restart automático, logs limitados) |
 | `.env.example` → `.env` | Variáveis de produção. O `.env` existe só na VM e está fora do git |
 | `deploy/nginx/dashboard-esg.conf` | Config do nginx (porta 80 → `127.0.0.1:8080`) |
 | `docker-compose.yaml` | **Só desenvolvimento** (Postgres local na porta 5435) |
@@ -67,6 +69,8 @@ sudo nginx -t && sudo systemctl reload nginx
   ```
   Atenção: o Docker escreve regras próprias no iptables. Por isso, portas publicadas em `0.0.0.0` passariam por cima do ufw. Mantenha os binds como estão.
 - **Senha do admin:** o usuário inicial é criado pela migration `V1` com um hash fixo. Troque a senha no primeiro acesso.
+- **Arquivos enviados (storage):** ficam no volume `dashboard_esg_files`, montado em `/app/storage`. O banco guarda só os metadados (`stored_files`), então **banco e arquivos precisam de backup e restauração juntos**. Restaurar um sem o outro deixa documentos apontando para arquivos inexistentes.
+- **Tamanho de upload:** arquivo até 8MB e requisição até 9MB (`spring.servlet.multipart`), abaixo dos 10m do nginx (`client_max_body_size`). Para aumentar, suba primeiro o nginx e depois o Spring e o `server.tomcat.max-swallow-size`.
 - **HTTPS (futuro):** adicionar `listen 443 ssl` com certificado interno no nginx, redirecionar 80→443 e usar `COOKIE_SECURE=true`.
 
 ## 3. Fluxo de desenvolvimento
@@ -119,9 +123,11 @@ curl -I http://127.0.0.1:8080/dashboard-esg/login     # esperado: 200
 | Ação | Comando |
 |---|---|
 | Reiniciar a app | `docker compose -f docker-compose.prod.yaml restart app` |
-| Parar tudo | `docker compose -f docker-compose.prod.yaml down` (**nunca** use `-v`: apaga o banco) |
+| Parar tudo | `docker compose -f docker-compose.prod.yaml down` (**nunca** use `-v`: apaga o banco **e os arquivos**) |
 | Logs | `docker compose -f docker-compose.prod.yaml logs -f --tail=200 app` |
 | Acessar o banco | `docker compose -f docker-compose.prod.yaml exec postgres psql -U <POSTGRES_USER> -d <POSTGRES_DB>` |
-| Backup | `docker compose -f docker-compose.prod.yaml exec -T postgres pg_dump -U <POSTGRES_USER> <POSTGRES_DB> \| gzip > backup-$(date +%F).sql.gz` |
-| Restaurar backup (em banco vazio) | `gunzip -c backup.sql.gz \| docker compose -f docker-compose.prod.yaml exec -T postgres psql -U <POSTGRES_USER> -d <POSTGRES_DB>` |
+| Backup do banco | `docker compose -f docker-compose.prod.yaml exec -T postgres pg_dump -U <POSTGRES_USER> <POSTGRES_DB> \| gzip > backup-$(date +%F).sql.gz` |
+| Restaurar banco (em banco vazio) | `gunzip -c backup.sql.gz \| docker compose -f docker-compose.prod.yaml exec -T postgres psql -U <POSTGRES_USER> -d <POSTGRES_DB>` |
+| Backup dos arquivos | `docker compose -f docker-compose.prod.yaml exec -T app tar czf - -C /app/storage . > storage-$(date +%F).tar.gz` |
+| Restaurar arquivos | `docker compose -f docker-compose.prod.yaml exec -T app tar xzf - -C /app/storage < storage.tar.gz` |
 | Voltar versão | `git checkout <commit>` + `up -d --build`. Migrations já aplicadas **não** são desfeitas |
