@@ -10,6 +10,9 @@ import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.HashMap;
@@ -80,6 +83,42 @@ public class ApiExceptionHandler {
         log.warn("Falha na integração: {}", ex.getMessage(), ex.getCause());
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                 .body(ApiError.of(ex.getMessage()));
+    }
+
+    // Arquivo recusado pela FilePolicy do módulo (vazio, tamanho ou tipo) -> 400
+    @ExceptionHandler(InvalidFileException.class)
+    public ResponseEntity<ApiError> handleInvalidFile(InvalidFileException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiError.of(ex.getMessage()));
+    }
+
+    // Falha de disco no storage -> 500. Detalhes (caminho, causa) só no log
+    @ExceptionHandler(StorageException.class)
+    public ResponseEntity<ApiError> handleStorage(StorageException ex) {
+        log.error("Falha no storage de arquivos: ", ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ApiError.of("Não foi possível processar o arquivo. Tente novamente."));
+    }
+
+    // Upload acima do spring.servlet.multipart (max-file-size / max-request-size) -> 413
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                .body(ApiError.of("O arquivo excede o tamanho máximo permitido."));
+    }
+
+    // Parte obrigatória ausente no multipart (ex.: campo "file" não enviado)
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ApiError> handleMissingPart(MissingServletRequestPartException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiError.of("Envie o campo '" + ex.getRequestPartName() + "' na requisição."));
+    }
+
+    // Multipart mal formado ou interrompido no meio do envio
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ApiError> handleMultipart(MultipartException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiError.of("Não foi possível ler o arquivo enviado."));
     }
 
     private String messageOf(FieldError error) {
