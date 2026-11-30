@@ -18,13 +18,13 @@ public record WasteRecordRequest(
         Integer unitId,
 
         @NotNull(message = "Informe o tipo do resíduo.")
-        @Positive(message = "Informe um tipo de resíduo válida")
+        @Positive(message = "Informe um tipo de resíduo válido.")
         Integer wasteTypeId,
 
         @NotNull(message = "Informe o peso dos resíduos em KG.")
         BigDecimal weightKg,
 
-        @Size(max = 500, message = "As observações devem conter no máximo 500 caracteres")
+        @Size(max = 500, message = "As observações devem conter no máximo 500 caracteres.")
         String observations
 ) {
 }

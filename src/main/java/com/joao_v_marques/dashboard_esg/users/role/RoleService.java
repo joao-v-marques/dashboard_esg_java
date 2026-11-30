@@ -34,7 +34,7 @@ public class RoleService {
         String name = request.name().trim().toUpperCase(Locale.ROOT);
 
         if (roleRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("A role que está tentando cadastrar já existe");
+            throw new ConflictException("A role que está tentando cadastrar já existe.");
         }
 
         // Montar entidade com base na dto
@@ -66,7 +66,7 @@ public class RoleService {
         }
 
         if (roleRepository.existsByNameIgnoreCaseAndIdNot(name, roleId)) {
-            throw new ConflictException("Já existe outra role cadastrada com este nome");
+            throw new ConflictException("Já existe outra role cadastrada com este nome.");
         }
 
         // Atualizar a entidade já existente

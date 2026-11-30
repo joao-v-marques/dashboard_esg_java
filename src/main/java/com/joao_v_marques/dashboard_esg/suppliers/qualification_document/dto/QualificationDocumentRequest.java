@@ -12,7 +12,7 @@ public record QualificationDocumentRequest(
         @Size(max = 255, message = "O nome do documento deve conter no máximo 255 caracteres.")
         String name,
 
-        @NotBlank(message = "Informe a descrição do documento")
+        @NotBlank(message = "Informe a descrição do documento.")
         @Size(max = 255, message = "A descrição do documento deve conter no máximo 255 caracteres.")
         String description,
 

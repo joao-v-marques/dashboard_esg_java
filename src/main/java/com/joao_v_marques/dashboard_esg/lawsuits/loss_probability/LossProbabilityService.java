@@ -32,7 +32,7 @@ public class LossProbabilityService {
         String name = request.name().trim();
 
         if (lossProbabilityRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("A probabilidade de perda que está tentando cadastrar já existe");
+            throw new ConflictException("A probabilidade de perda que está tentando cadastrar já existe.");
         }
 
         // Montar entidade com base na dto
@@ -58,7 +58,7 @@ public class LossProbabilityService {
         }
 
         if (lossProbabilityRepository.existsByNameIgnoreCaseAndIdNot(name, lossProbabilityId)) {
-            throw new ConflictException("Já existe outra probabilidade de perda cadastrada com este nome");
+            throw new ConflictException("Já existe outra probabilidade de perda cadastrada com este nome.");
         }
 
         // Atualizar a entidade já existente

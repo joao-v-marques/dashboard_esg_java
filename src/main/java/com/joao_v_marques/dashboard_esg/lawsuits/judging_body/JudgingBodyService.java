@@ -32,7 +32,7 @@ public class JudgingBodyService {
         String name = request.name().trim();
 
         if (judgingBodyRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("O órgão julgador que está tentando cadastrar já existe");
+            throw new ConflictException("O órgão julgador que está tentando cadastrar já existe.");
         }
 
         // Montar entidade com base na dto
@@ -58,7 +58,7 @@ public class JudgingBodyService {
         }
 
         if (judgingBodyRepository.existsByNameIgnoreCaseAndIdNot(name, judgingBodyId)) {
-            throw new ConflictException("Já existe outro órgão julgador cadastrado com este nome");
+            throw new ConflictException("Já existe outro órgão julgador cadastrado com este nome.");
         }
 
         // Atualizar a entidade já existente

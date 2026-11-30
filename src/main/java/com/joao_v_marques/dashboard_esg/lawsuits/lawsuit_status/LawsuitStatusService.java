@@ -32,7 +32,7 @@ public class LawsuitStatusService {
         String name = request.name().trim();
 
         if (lawsuitStatusRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("O status de processo que está tentando cadastrar já existe");
+            throw new ConflictException("O status de processo que está tentando cadastrar já existe.");
         }
 
         // Montar entidade com base na dto
@@ -58,7 +58,7 @@ public class LawsuitStatusService {
         }
 
         if (lawsuitStatusRepository.existsByNameIgnoreCaseAndIdNot(name, lawsuitStatusId)) {
-            throw new ConflictException("Já existe outro status de processo cadastrado com este nome");
+            throw new ConflictException("Já existe outro status de processo cadastrado com este nome.");
         }
 
         // Atualizar a entidade já existente

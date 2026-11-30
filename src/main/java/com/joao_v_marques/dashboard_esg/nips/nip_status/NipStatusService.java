@@ -32,7 +32,7 @@ public class NipStatusService {
         String description = request.description() == null ? null : request.description().trim();
 
         if (nipStatusRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("O status de NIP que está tentando cadastrar já existe");
+            throw new ConflictException("O status de NIP que está tentando cadastrar já existe.");
         }
 
         // Montar entidade com base na dto
@@ -55,7 +55,7 @@ public class NipStatusService {
                 .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrado nenhum status de NIP com o ID fornecido."));
 
         if (nipStatusRepository.existsByNameIgnoreCaseAndIdNot(name, nipStatusId)) {
-            throw new ConflictException("Já existe outro status de NIP cadastrado com este nome");
+            throw new ConflictException("Já existe outro status de NIP cadastrado com este nome.");
         }
 
         // Atualizar a entidade já existente

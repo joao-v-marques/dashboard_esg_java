@@ -32,7 +32,7 @@ public class ProceedingStageService {
         String name = request.name().trim();
 
         if (proceedingStageRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("O trâmite que está tentando cadastrar já existe");
+            throw new ConflictException("O trâmite que está tentando cadastrar já existe.");
         }
 
         // Montar entidade com base na dto
@@ -58,7 +58,7 @@ public class ProceedingStageService {
         }
 
         if (proceedingStageRepository.existsByNameIgnoreCaseAndIdNot(name, proceedingStageId)) {
-            throw new ConflictException("Já existe outro trâmite cadastrado com este nome");
+            throw new ConflictException("Já existe outro trâmite cadastrado com este nome.");
         }
 
         // Atualizar a entidade já existente

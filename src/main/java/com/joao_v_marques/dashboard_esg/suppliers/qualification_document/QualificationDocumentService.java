@@ -69,7 +69,7 @@ public class QualificationDocumentService {
         SupplierQualification qualification = qualificationRepository.findById(qualificationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrada nenhuma ficha com o ID informado."));
         if (!qualification.getSupplier().isActive()) {
-            throw new IllegalArgumentException("Não é possível inserir documentos na ficha de um fornecedor inativo");
+            throw new IllegalArgumentException("Não é possível inserir documentos na ficha de um fornecedor inativo.");
         }
 
         if (request.hasExpiry() && request.expiryDate() == null) {
@@ -77,7 +77,7 @@ public class QualificationDocumentService {
         }
 
         User user = userRepository.findById(currentUser.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrado usuário com o ID informado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrado usuário com o ID informado."));
 
         StoredFile storedFile = storedFileService.store(file, DOCUMENT_POLICY, user);
 

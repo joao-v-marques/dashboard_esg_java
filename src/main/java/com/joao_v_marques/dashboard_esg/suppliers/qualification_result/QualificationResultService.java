@@ -32,7 +32,7 @@ public class QualificationResultService {
         String name = request.name().trim();
 
         if (qualificationResultRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("O resultado de qualificação que está tentando cadastrar já existe");
+            throw new ConflictException("O resultado de qualificação que está tentando cadastrar já existe.");
         }
 
         // Montar entidade com base na dto
@@ -58,7 +58,7 @@ public class QualificationResultService {
         }
 
         if (qualificationResultRepository.existsByNameIgnoreCaseAndIdNot(name, qualificationResultId)) {
-            throw new ConflictException("Já existe outro resultado de qualificação cadastrado com este nome");
+            throw new ConflictException("Já existe outro resultado de qualificação cadastrado com este nome.");
         }
 
         // Atualizar a entidade já existente

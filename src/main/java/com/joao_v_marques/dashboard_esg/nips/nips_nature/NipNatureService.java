@@ -32,7 +32,7 @@ public class NipNatureService {
         String description = request.description() == null ? null : request.description().trim();
 
         if (nipNatureRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("A natureza de NIP que está tentando cadastrar já existe");
+            throw new ConflictException("A natureza de NIP que está tentando cadastrar já existe.");
         }
 
         // Montar entidade com base na dto
@@ -55,7 +55,7 @@ public class NipNatureService {
                 .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrada nenhuma natureza de NIP com o ID fornecido."));
 
         if (nipNatureRepository.existsByNameIgnoreCaseAndIdNot(name, nipNatureId)) {
-            throw new ConflictException("Já existe outra natureza de NIP cadastrada com este nome");
+            throw new ConflictException("Já existe outra natureza de NIP cadastrada com este nome.");
         }
 
         // Atualizar a entidade já existente

@@ -32,7 +32,7 @@ public class SubjectMatterService {
         String name = request.name().trim();
 
         if (subjectMatterRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("O objeto que está tentando cadastrar já existe");
+            throw new ConflictException("O objeto que está tentando cadastrar já existe.");
         }
 
         // Montar entidade com base na dto
@@ -58,7 +58,7 @@ public class SubjectMatterService {
         }
 
         if (subjectMatterRepository.existsByNameIgnoreCaseAndIdNot(name, subjectMatterId)) {
-            throw new ConflictException("Já existe outro objeto cadastrado com este nome");
+            throw new ConflictException("Já existe outro objeto cadastrado com este nome.");
         }
 
         // Atualizar a entidade já existente

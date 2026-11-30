@@ -32,7 +32,7 @@ public class SupplyCategoryService {
         String name = request.name().trim();
 
         if (supplyCategoryRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("A categoria de fornecimento que está tentando cadastrar já existe");
+            throw new ConflictException("A categoria de fornecimento que está tentando cadastrar já existe.");
         }
 
         // Montar entidade com base na dto
@@ -58,7 +58,7 @@ public class SupplyCategoryService {
         }
 
         if (supplyCategoryRepository.existsByNameIgnoreCaseAndIdNot(name, supplyCategoryId)) {
-            throw new ConflictException("Já existe outra categoria de fornecimento cadastrada com este nome");
+            throw new ConflictException("Já existe outra categoria de fornecimento cadastrada com este nome.");
         }
 
         // Atualizar a entidade já existente

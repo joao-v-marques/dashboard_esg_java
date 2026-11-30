@@ -32,7 +32,7 @@ public class SectorService {
         String name = request.name().trim();
 
         if (sectorRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("O setor que está tentando cadastrar já existe");
+            throw new ConflictException("O setor que está tentando cadastrar já existe.");
         }
 
         // Montar entidade com base na dto
@@ -58,7 +58,7 @@ public class SectorService {
         }
 
         if (sectorRepository.existsByNameIgnoreCaseAndIdNot(name, sectorId)) {
-            throw new ConflictException("Já existe outro setor cadastrado com este nome");
+            throw new ConflictException("Já existe outro setor cadastrado com este nome.");
         }
 
         // Atualizar a entidade já existente
