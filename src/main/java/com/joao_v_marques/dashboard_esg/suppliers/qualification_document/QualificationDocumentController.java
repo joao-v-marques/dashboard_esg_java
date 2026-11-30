@@ -1,6 +1,7 @@
 package com.joao_v_marques.dashboard_esg.suppliers.qualification_document;
 
 import com.joao_v_marques.dashboard_esg.shared.security.UserPrincipal;
+import com.joao_v_marques.dashboard_esg.suppliers.qualification_document.dto.QualificationDocumentRenewRequest;
 import com.joao_v_marques.dashboard_esg.suppliers.qualification_document.dto.QualificationDocumentRequest;
 import com.joao_v_marques.dashboard_esg.suppliers.qualification_document.dto.QualificationDocumentResponse;
 import jakarta.validation.Valid;
@@ -44,5 +45,25 @@ public class QualificationDocumentController {
                 .toUri();
 
         return ResponseEntity.created(location).body(created);
+    }
+
+    // POST de renovação: cria o documento novo e mantém o renovado como histórico
+    @PostMapping(value = "/{qualificationId}/documents/{documentId}/renew", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<QualificationDocumentResponse> renew(
+            @PathVariable Integer qualificationId,
+            @PathVariable Integer documentId,
+            @Valid @RequestPart("data") QualificationDocumentRenewRequest request,
+            @RequestPart("file") MultipartFile file,
+            @AuthenticationPrincipal UserPrincipal currentUser
+    ) {
+        QualificationDocumentResponse renewed = service.renew(request, currentUser, qualificationId, documentId, file);
+
+        // A partir da raiz da aplicação: o caminho atual termina em /renew e não serve de base para o novo documento
+        URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/api/supplier-qualifications/{qualificationId}/documents/{id}")
+                .buildAndExpand(qualificationId, renewed.id())
+                .toUri();
+
+        return ResponseEntity.created(location).body(renewed);
     }
 }
