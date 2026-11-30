@@ -39,4 +39,10 @@ public record SupplierQualificationRequest(
         // Diretoria
         String boardApprovalNotes
 ) {
+
+    // Dados da ficha sem o fornecedor, para reaproveitar a mesma criação do cadastro atômico
+    public QualificationDetailsRequest toDetails() {
+        return new QualificationDetailsRequest(filledByName, filledByPosition, filledAt, resultId,
+                resultNotes, qualificationDate, boardApprovalNotes);
+    }
 }
