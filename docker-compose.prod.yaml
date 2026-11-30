@@ -37,8 +37,13 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      STORAGE_PATH: /app/storage
       TZ: America/Sao_Paulo
+    volumes:
+      # Arquivos enviados (storage). O banco guarda só os metadados: backup dos dois juntos
+      - dashboard_esg_files:/app/storage
     logging: *logging
 
 volumes:
   dashboard_esg_data:
+  dashboard_esg_files:
