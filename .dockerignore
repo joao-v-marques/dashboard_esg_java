@@ -5,3 +5,4 @@ target/
 .env
 HELP.md
 deploy/
+data/
