@@ -142,6 +142,18 @@ CREATE TABLE supplier_qualifications (
 CREATE INDEX idx_qualifications_supplier_date ON supplier_qualifications(supplier_id, qualification_date DESC);
 CREATE INDEX idx_qualifications_result ON supplier_qualifications(result_id);
 
+-- Tabela geral de documentos do sistema, não necessáriamente do módulo de suppliers
+CREATE TABLE stored_files (
+    id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+
+    storage_key VARCHAR(500) NOT NULL UNIQUE,
+    original_name VARCHAR(255) NOT NULL,
+    content_type VARCHAR(100) NOT NULL,
+    size_bytes BIGINT NOT NULL CHECK (size_bytes > 0),
+    uploaded_by INT NOT NULL REFERENCES users(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Tabela de documentos analisados na ficha de qualificação
 CREATE TABLE qualification_documents (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -151,7 +163,7 @@ CREATE TABLE qualification_documents (
     -- Documento
     name VARCHAR(255) NOT NULL, -- Nome do documento inserido
     description VARCHAR(255) NOT NULL, -- Texto livre (autocomplete com as descrições já usadas)
-    document_path VARCHAR(255) NOT NULL UNIQUE, -- Caminho do documento na VM
+    file_id INT NOT NULL UNIQUE, -- FK do documento
 
     -- Validade
     has_expiry BOOLEAN NOT NULL, -- Checkbox "Possui validade?"
@@ -174,6 +186,7 @@ CREATE TABLE qualification_documents (
     CONSTRAINT fk_document_replaces FOREIGN KEY (replaces_document_id) REFERENCES qualification_documents(id),
     CONSTRAINT fk_document_inserted_by FOREIGN KEY (inserted_by) REFERENCES users(id),
     CONSTRAINT fk_document_updated_by FOREIGN KEY (updated_by) REFERENCES users(id),
+    CONSTRAINT fk_document_file FOREIGN KEY (file_id) REFERENCES stored_files(id),
 
     -- Constraints de CHECK
     CONSTRAINT ck_document_expiry CHECK (has_expiry = (expiry_date IS NOT NULL)), -- com validade exige data; sem validade não guarda data
