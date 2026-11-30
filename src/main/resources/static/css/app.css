@@ -383,6 +383,9 @@
 
 .page--wide { max-width: 1320px; }
 
+/* Ocupa toda a largura da área de conteúdo (só o respiro do .app-main) */
+.page--full { max-width: none; }
+
 /* Cabeçalho de página ----------------------------------------------------- */
 .page-head { display: grid; gap: var(--space-2); animation: rise 400ms var(--ease) both; }
 

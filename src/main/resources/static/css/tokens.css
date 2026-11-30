@@ -33,6 +33,10 @@
   --palette-red-200:   #f3c4bf;
   --palette-red-700:   #b3261e;
 
+  --palette-amber-50:  #fdf3dc;
+  --palette-amber-200: #f1d79a;
+  --palette-amber-800: #7a4f00;
+
   --palette-neutral-0:   #ffffff;
   --palette-neutral-50:  #f4f7f5;
   --palette-neutral-100: #e8eeea;
@@ -81,7 +85,12 @@
   --color-danger-bg:       var(--palette-red-50);
   --color-danger-border:   var(--palette-red-200);
 
-  --color-focus:           rgba(0, 153, 93, 0.35);
+  /* Atenção (ex.: aprovado com restrição, documento vencido): entre o sucesso e o perigo */
+  --color-warning:         var(--palette-amber-800);
+  --color-warning-bg:      var(--palette-amber-50);
+  --color-warning-border:  var(--palette-amber-200);
+
+  --color-focus:          rgba(0, 153, 93, 0.35);
   --color-danger-focus:    rgba(179, 38, 30, 0.18);
 
   /* Fundos sólidos com texto branco por cima (botões, ícone ativo) */
@@ -210,6 +219,10 @@
   --color-danger:          #ff8a80;
   --color-danger-bg:       rgba(179, 38, 30, 0.18);
   --color-danger-border:   rgba(255, 138, 128, 0.35);
+
+  --color-warning:         #f0c060;
+  --color-warning-bg:      rgba(237, 161, 0, 0.14);
+  --color-warning-border:  rgba(240, 192, 96, 0.35);
 
   --color-focus:           rgba(60, 199, 136, 0.45);
   --color-danger-focus:    rgba(255, 138, 128, 0.25);
