@@ -2,6 +2,10 @@ server:
   forward-headers-strategy: framework
   servlet:
     context-path: /dashboard-esg
+  tomcat:
+    # Upload acima do limite: o Tomcat lê o resto do corpo para conseguir responder o 413 em JSON (ApiError).
+    # Igual ao client_max_body_size do nginx (10m): acima disso a requisição nem chega na app
+    max-swallow-size: 10MB
 
 app:
   jwt:
@@ -15,6 +19,8 @@ app:
       username: ${CERT_COOP_USERNAME:admin}
       password: ${CERT_COOP_PASSWORD:Uny$$p@0249}
       token-ttl: ${CERT_COOP_TOKEN_TTL:23h}
+  storage:
+    root-path: ${STORAGE_PATH:./data/storage}
 
 spring:
   datasource:
@@ -33,3 +39,11 @@ spring:
     clients:
       connect-timeout: 5s
       read-timeout: 15s
+  servlet:
+    multipart:
+      # Teto global: nenhuma FilePolicy pode passar daqui. Abaixo dos 10m do nginx para o 413 sair em JSON pela API
+      max-file-size: 8MB
+      # Arquivo + parte JSON (data) do multipart
+      max-request-size: 9MB
+      # Acima disso o upload vai para arquivo temporário em vez de ficar em memória
+      file-size-threshold: 1MB
