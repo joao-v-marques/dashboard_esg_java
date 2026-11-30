@@ -174,7 +174,7 @@ CREATE TABLE qualification_documents (
     is_current BOOLEAN NOT NULL DEFAULT TRUE,
 
     is_conformity BOOLEAN NOT NULL, -- boolean que verifica "Está conforme?"
-    notes TEXT, -- Obrigatório quando is_conformity = false (validado na aplicação)
+    notes TEXT,
 
     inserted_by INT NOT NULL, -- FK users
     created_at TIMESTAMPTZ DEFAULT NOW(),
