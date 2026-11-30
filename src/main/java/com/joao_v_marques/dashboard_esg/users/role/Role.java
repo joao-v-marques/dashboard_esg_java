@@ -14,15 +14,17 @@ import java.util.Set;
 @NoArgsConstructor
 public class Role {
 
-    // Roles usadas no SecurityConfig (hasRole e hierarquia ADMINISTRATOR > MANAGER > EMPLOYEE_WASTES / EMPLOYEE_LEGAL > EMPLOYEE_ANS)
+    // Roles usadas no SecurityConfig (hasRole e hierarquia ADMINISTRATOR > MANAGER > EMPLOYEE_WASTES / EMPLOYEE_LEGAL > EMPLOYEE_ANS).
+    // EMPLOYEE_SUPPLIERS fica fora da hierarquia: o módulo de fornecedores é só dela e do ADMINISTRATOR
     public static final String ADMINISTRATOR = "ADMINISTRATOR";
     public static final String MANAGER = "MANAGER";
     public static final String EMPLOYEE_WASTES = "EMPLOYEE_WASTES";
     public static final String EMPLOYEE_LEGAL = "EMPLOYEE_LEGAL";
     public static final String EMPLOYEE_ANS = "EMPLOYEE_ANS";
+    public static final String EMPLOYEE_SUPPLIERS = "EMPLOYEE_SUPPLIERS";
 
     // Editar ou desativar qualquer uma delas tiraria o acesso de quem a possui
-    public static final Set<String> PROTECTED = Set.of(ADMINISTRATOR, MANAGER, EMPLOYEE_WASTES, EMPLOYEE_LEGAL, EMPLOYEE_ANS);
+    public static final Set<String> PROTECTED = Set.of(ADMINISTRATOR, MANAGER, EMPLOYEE_WASTES, EMPLOYEE_LEGAL, EMPLOYEE_ANS, EMPLOYEE_SUPPLIERS);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -196,3 +196,7 @@ CREATE TABLE qualification_documents (
 
 CREATE INDEX idx_documents_qualification ON qualification_documents(qualification_id);
 CREATE INDEX idx_documents_current_expiry ON qualification_documents(expiry_date) WHERE is_current AND has_expiry;
+
+-- 1 ROLE PARA ACESSAR APENAS O MÓDULO DE FORNECEDORES
+INSERT INTO roles (name)
+VALUES ('EMPLOYEE_SUPPLIERS');

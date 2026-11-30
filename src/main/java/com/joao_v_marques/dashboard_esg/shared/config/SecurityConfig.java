@@ -63,6 +63,10 @@ public class SecurityConfig {
                         // EMPLOYEE_ANS fica de fora: só acessa NIP's
                         .requestMatchers("/lawsuits/**", "/api/subject-matters/**", "/api/proceeding-stages/**", "/api/lawsuit-status/**", "/api/loss-probabilities/**", "/api/judging-bodies/**", "/api/lawsuits/**", "/api/lawsuit-appeals/**").hasRole(Role.EMPLOYEE_LEGAL)
 
+                        // Módulo de fornecedores (telas, fornecedores, fichas de qualificação, documentos, categorias e resultados): só ADMINISTRATOR e EMPLOYEE_SUPPLIERS.
+                        // hasAnyRole e não a hierarquia: MANAGER fica de fora. Bancos continuam compartilhados (regra acima)
+                        .requestMatchers("/suppliers/**", "/api/suppliers/**", "/api/supplier-qualifications/**", "/api/supply-categories/**", "/api/qualification-results/**").hasAnyRole(Role.ADMINISTRATOR, Role.EMPLOYEE_SUPPLIERS)
+
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.disable())

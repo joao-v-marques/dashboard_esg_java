@@ -16,6 +16,7 @@ const ROLE_LABELS = {
     EMPLOYEE_WASTES: 'Colaborador · Resíduos',
     EMPLOYEE_LEGAL: 'Colaborador · Jurídico',
     EMPLOYEE_ANS: 'ANS/Ouvidor',
+    EMPLOYEE_SUPPLIERS: 'Colaborador · Fornecedores',
     EMPLOYEE: 'Colaborador',
 };
 
