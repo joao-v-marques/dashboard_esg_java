@@ -205,17 +205,18 @@ class StorageEndToEndTest {
         assertThat(rows()).isEqualTo(rowsBefore);
     }
 
-    // Nenhum arquivo passa de 8MB, mas a requisição inteira passa de 9MB (max-request-size)
+    // Nenhum arquivo passa de 8MB, mas a requisição inteira passa de 50MB (max-request-size):
+    // 7 partes de 7,5MB = 52,5MB, abaixo dos 55MB do max-swallow-size para o 413 sair em JSON
     @Test
     @Order(6)
     void requestAboveMultipartLimitIs413Json() throws Exception {
         String boundary = "e2e-" + UUID.randomUUID();
-        byte[] half = pdf((int) DataSize.ofMegabytes(5).toBytes());
+        byte[] chunk = pdf((int) DataSize.ofKilobytes(7680).toBytes());
         ByteArrayOutputStream body = new ByteArrayOutputStream();
-        for (String part : List.of("file", "extra")) {
+        for (String part : List.of("file", "extra1", "extra2", "extra3", "extra4", "extra5", "extra6")) {
             body.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + part + "\"; filename=\"" + part
                     + ".pdf\"\r\nContent-Type: application/pdf\r\n\r\n").getBytes(StandardCharsets.UTF_8));
-            body.write(half);
+            body.write(chunk);
             body.write("\r\n".getBytes(StandardCharsets.UTF_8));
         }
         body.write(("--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));

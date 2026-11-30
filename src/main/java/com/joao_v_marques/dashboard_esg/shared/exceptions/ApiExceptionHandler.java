@@ -104,7 +104,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiError> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
         return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
-                .body(ApiError.of("O arquivo excede o tamanho máximo permitido."));
+                .body(ApiError.of("O arquivo ou a requisição excede o tamanho máximo permitido."));
     }
 
     // Parte obrigatória ausente no multipart (ex.: campo "file" não enviado)

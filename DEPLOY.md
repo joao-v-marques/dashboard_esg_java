@@ -70,7 +70,7 @@ sudo nginx -t && sudo systemctl reload nginx
   Atenção: o Docker escreve regras próprias no iptables. Por isso, portas publicadas em `0.0.0.0` passariam por cima do ufw. Mantenha os binds como estão.
 - **Senha do admin:** o usuário inicial é criado pela migration `V1` com um hash fixo. Troque a senha no primeiro acesso.
 - **Arquivos enviados (storage):** ficam no volume `dashboard_esg_files`, montado em `/app/storage`. O banco guarda só os metadados (`stored_files`), então **banco e arquivos precisam de backup e restauração juntos**. Restaurar um sem o outro deixa documentos apontando para arquivos inexistentes.
-- **Tamanho de upload:** arquivo até 8MB e requisição até 9MB (`spring.servlet.multipart`), abaixo dos 10m do nginx (`client_max_body_size`). Para aumentar, suba primeiro o nginx e depois o Spring e o `server.tomcat.max-swallow-size`.
+- **Tamanho de upload:** arquivo até 8MB (`spring.servlet.multipart.max-file-size`). Requisição até 10m no nginx (`client_max_body_size`) em todas as rotas, exceto o cadastro atômico de fornecedor (`/api/suppliers/registration`, até 10 documentos), que tem um `location` próprio com 55m; o Spring barra essa rota em 50MB (`max-request-size`) para o 413 sair em JSON. Para aumentar, suba primeiro o nginx e depois o Spring e o `server.tomcat.max-swallow-size` (igual ao maior limite do nginx).
 - **HTTPS (futuro):** adicionar `listen 443 ssl` com certificado interno no nginx, redirecionar 80→443 e usar `COOKIE_SECURE=true`.
 
 ## 3. Fluxo de desenvolvimento
