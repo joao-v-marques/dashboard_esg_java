@@ -69,11 +69,30 @@ public class QualificationDocumentService {
     ) {
         SupplierQualification qualification = findQualificationOfActiveSupplier(qualificationId);
 
-        if (request.hasExpiry() && request.expiryDate() == null) {
-            throw new IllegalArgumentException("Informe a data de validade do documento.");
-        }
+        validateNew(request, file);
 
         User user = findUser(currentUser);
+
+        return toResponse(createEntity(qualification, request, file, user));
+    }
+
+    // Validações de um documento novo sem gravar nada (nem banco, nem disco). No cadastro atômico roda para todos
+    // os documentos antes do primeiro upload, assim um envio recusado nunca deixa arquivo no disco
+    public void validateNew(QualificationDocumentRequest request, MultipartFile file) {
+        validateExpiry(request);
+        storedFileService.validate(file, DOCUMENT_POLICY);
+    }
+
+    // Grava o arquivo e o documento na ficha, devolvendo a entidade: reaproveitado pelo cadastro atômico.
+    // Se a transação der rollback depois daqui, o StoredFileService apaga o arquivo do disco
+    @Transactional
+    public QualificationDocument createEntity(
+            SupplierQualification qualification,
+            QualificationDocumentRequest request,
+            MultipartFile file,
+            User user
+    ) {
+        validateExpiry(request);
 
         StoredFile storedFile = storedFileService.store(file, DOCUMENT_POLICY, user);
 
@@ -88,9 +107,7 @@ public class QualificationDocumentService {
         document.setNotes(normalizeNotes(request.notes()));
         document.setInsertedBy(user);
 
-        repository.save(document);
-
-        return toResponse(document);
+        return repository.save(document);
     }
 
     // Função POST (renew) para renovar um documento com validade: o antigo é mantido como histórico (is_current = false)
@@ -157,6 +174,13 @@ public class QualificationDocumentService {
         return qualification;
     }
 
+    // Com validade, a data é obrigatória
+    private void validateExpiry(QualificationDocumentRequest request) {
+        if (request.hasExpiry() && request.expiryDate() == null) {
+            throw new IllegalArgumentException("Informe a data de validade do documento.");
+        }
+    }
+
     private User findUser(UserPrincipal currentUser) {
         return userRepository.findById(currentUser.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrado usuário com o ID informado."));
@@ -168,7 +192,7 @@ public class QualificationDocumentService {
     }
 
     // Função para transformar entidade em dto de response
-    private QualificationDocumentResponse toResponse(QualificationDocument document) {
+    public QualificationDocumentResponse toResponse(QualificationDocument document) {
         // replacesDocument só existe em renovações e updatedBy só depois de uma edição/renovação: os dois podem ser null
         QualificationDocument replaces = document.getReplacesDocument();
         boolean wasUpdated = document.getUpdatedBy() != null;

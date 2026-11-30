@@ -42,6 +42,15 @@ public class SupplierService {
 
     @Transactional
     public SupplierResponse create(SupplierRequest request, UserPrincipal currentUser) {
+        User insertedBy = userRepository.findById(currentUser.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrado usuário com o ID informado."));
+
+        return toResponse(createEntity(request, insertedBy));
+    }
+
+    // Valida e grava o fornecedor, devolvendo a entidade: reaproveitado pelo cadastro atômico (fornecedor + ficha + documentos)
+    @Transactional
+    public Supplier createEntity(SupplierRequest request, User insertedBy) {
         String cnpj = request.cnpj().trim();
 
         // Validação de duplicidade (coluna UNIQUE)
@@ -62,9 +71,6 @@ public class SupplierService {
         if (!bank.isActive()) {
             throw new IllegalArgumentException("O banco informado está inativo.");
         }
-
-        User insertedBy = userRepository.findById(currentUser.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrado usuário com o ID informado."));
 
         // Transformar a DTO de request em entidade
         Supplier supplier = new Supplier();
@@ -90,9 +96,7 @@ public class SupplierService {
         supplier.setAccount(request.account().trim());
         supplier.setInsertedBy(insertedBy);
 
-        repository.save(supplier);
-
-        return toResponse(supplier);
+        return repository.save(supplier);
     }
 
     // Campos opcionais: string em branco vira null no banco
@@ -100,7 +104,7 @@ public class SupplierService {
         return StringUtils.hasText(value) ? value.trim() : null;
     }
 
-    private SupplierResponse toResponse(Supplier supplier) {
+    public SupplierResponse toResponse(Supplier supplier) {
         return new SupplierResponse(
                 supplier.getId(),
                 supplier.getCnpj(),

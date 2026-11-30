@@ -6,6 +6,7 @@ import com.joao_v_marques.dashboard_esg.suppliers.qualification_result.Qualifica
 import com.joao_v_marques.dashboard_esg.suppliers.qualification_result.QualificationResultRepository;
 import com.joao_v_marques.dashboard_esg.suppliers.supplier.Supplier;
 import com.joao_v_marques.dashboard_esg.suppliers.supplier.SupplierRepository;
+import com.joao_v_marques.dashboard_esg.suppliers.supplier_qualification.dto.QualificationDetailsRequest;
 import com.joao_v_marques.dashboard_esg.suppliers.supplier_qualification.dto.SupplierQualificationRequest;
 import com.joao_v_marques.dashboard_esg.suppliers.supplier_qualification.dto.SupplierQualificationResponse;
 import com.joao_v_marques.dashboard_esg.users.user.User;
@@ -51,6 +52,16 @@ public class SupplierQualificationService {
             throw new IllegalArgumentException("O fornecedor informado está inativo.");
         }
 
+        User qualifiedBy = userRepository.findById(currentUser.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrado usuário com o ID informado."));
+
+        return toResponse(createEntity(supplier, request.toDetails(), qualifiedBy));
+    }
+
+    // Valida e grava a ficha do fornecedor, devolvendo a entidade: reaproveitado pelo cadastro atômico.
+    // Usuário logado que lançou a ficha; o setor gravado é o dele no momento do lançamento
+    @Transactional
+    public SupplierQualification createEntity(Supplier supplier, QualificationDetailsRequest request, User qualifiedBy) {
         // Validação da FK de result, precisa existir e estar ativo
         QualificationResult result = qualificationResultRepository.findById(request.resultId())
                 .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrado nenhum resultado de qualificação com o ID informado."));
@@ -62,10 +73,6 @@ public class SupplierQualificationService {
         if (!APPROVED_RESULT_ID.equals(result.getId()) && !StringUtils.hasText(request.resultNotes())) {
             throw new IllegalArgumentException("Informe a observação do resultado quando a qualificação for Aprovado com restrição ou Reprovado.");
         }
-
-        // Usuário logado que lançou a ficha; o setor gravado é o dele no momento do lançamento
-        User qualifiedBy = userRepository.findById(currentUser.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrado usuário com o ID informado."));
 
         // Transformar a DTO de request em entidade
         SupplierQualification qualification = new SupplierQualification();
@@ -80,9 +87,7 @@ public class SupplierQualificationService {
         qualification.setQualificationDate(request.qualificationDate());
         qualification.setBoardApprovalNotes(trimToNull(request.boardApprovalNotes()));
 
-        repository.save(qualification);
-
-        return toResponse(qualification);
+        return repository.save(qualification);
     }
 
     // Campos opcionais: string em branco vira null no banco
@@ -90,7 +95,7 @@ public class SupplierQualificationService {
         return StringUtils.hasText(value) ? value.trim() : null;
     }
 
-    private SupplierQualificationResponse toResponse(SupplierQualification qualification) {
+    public SupplierQualificationResponse toResponse(SupplierQualification qualification) {
         return new SupplierQualificationResponse(
                 qualification.getId(),
                 qualification.getSupplier().getId(),
