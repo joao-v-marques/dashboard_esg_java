@@ -46,10 +46,7 @@ public class StoredFileService {
     @Transactional
     public StoredFile store(MultipartFile file, FilePolicy policy, User uploadedBy) {
         String originalName = sanitizeFileName(file.getOriginalFilename());
-        String contentType = detectContentType(file, originalName);
-
-        // Valida antes de gravar: arquivo recusado nunca chega no disco
-        policy.check(file.getSize(), contentType);
+        String contentType = checkedContentType(file, originalName, policy);
 
         String storageKey = newStorageKey();
         writeContent(file, storageKey);
@@ -65,6 +62,12 @@ public class StoredFileService {
         return repository.save(storedFile);
     }
 
+    // Mesmas validações do store, sem gravar nada: permite recusar um envio com vários arquivos
+    // antes que qualquer um deles chegue no disco
+    public void validate(MultipartFile file, FilePolicy policy) {
+        checkedContentType(file, sanitizeFileName(file.getOriginalFilename()), policy);
+    }
+
     public FileContent load(StoredFile file) {
         return new FileContent(
                 fileStorage.load(file.getStorageKey()),
@@ -72,6 +75,13 @@ public class StoredFileService {
                 file.getContentType(),
                 file.getSizeBytes()
         );
+    }
+
+    // Valida antes de gravar: arquivo recusado nunca chega no disco
+    private String checkedContentType(MultipartFile file, String fileName, FilePolicy policy) {
+        String contentType = detectContentType(file, fileName);
+        policy.check(file.getSize(), contentType);
+        return contentType;
     }
 
     private String detectContentType(MultipartFile file, String fileName) {
