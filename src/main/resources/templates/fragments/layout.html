@@ -124,7 +124,7 @@
         </ul>
 
         <!-- O rótulo "Módulos" só aparece para quem tem ao menos um módulo -->
-        <p class="sidebar__label sidebar__label--section" data-requires-role="EMPLOYEE_WASTES EMPLOYEE_ANS" hidden>Módulos</p>
+        <p class="sidebar__label sidebar__label--section" data-requires-role="EMPLOYEE_WASTES EMPLOYEE_ANS EMPLOYEE_SUPPLIERS" hidden>Módulos</p>
         <ul class="sidebar__list">
             <!-- Grupo recolhível: vem aberto quando a página ativa pertence a ele (js/shell.js alterna) -->
             <li class="sidebar__group" th:with="inWastes=${active == 'wastes'}" data-requires-role="EMPLOYEE_WASTES" hidden>
@@ -190,6 +190,24 @@
                         <a class="sidebar__sublink" th:href="@{/lawsuits/settings}"
                            th:classappend="${active == 'lawsuits-settings'} ? 'is-active'"
                            th:attr="aria-current=${active == 'lawsuits-settings'} ? 'page' : null">Configurações</a>
+                    </li>
+                </ul>
+            </li>
+            <!-- Fornecedores: só ADMINISTRATOR e EMPLOYEE_SUPPLIERS (fora da hierarquia, MANAGER não vê) -->
+            <li class="sidebar__group" th:with="inSuppliers=${active == 'suppliers-register'}" data-requires-role="ADMINISTRATOR EMPLOYEE_SUPPLIERS" hidden>
+                <button class="sidebar__link sidebar__group-toggle" type="button" data-nav-group
+                        aria-controls="nav-suppliers"
+                        th:classappend="${inSuppliers} ? 'has-active'"
+                        th:attr="aria-expanded=${inSuppliers} ? 'true' : 'false'">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                    <span>Fornecedores</span>
+                    <svg class="sidebar__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <ul class="sidebar__sublist" id="nav-suppliers" th:attr="hidden=${inSuppliers} ? null : 'hidden'">
+                    <li>
+                        <a class="sidebar__sublink" th:href="@{/suppliers/register}"
+                           th:classappend="${active == 'suppliers-register'} ? 'is-active'"
+                           th:attr="aria-current=${active == 'suppliers-register'} ? 'page' : null">Cadastrar Fornecedor</a>
                     </li>
                 </ul>
             </li>

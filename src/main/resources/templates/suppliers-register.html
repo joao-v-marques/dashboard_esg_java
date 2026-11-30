@@ -1,0 +1,609 @@
+<!doctype html>
+<!--
+  Fornecedores › Cadastrar Fornecedor.
+  Fornecedor, ficha de qualificação e documentos em um único envio
+  (POST /api/suppliers/registration, multipart). Segue o modelo do Registrar
+  Processo (reaproveita o css/nips.css); os cartões de documento, o resumo e o
+  envio ficam em js/suppliers/register.js e css/suppliers.css.
+-->
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: appHead('Cadastrar Fornecedor')}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/nips.css}">
+    <link rel="stylesheet" th:href="@{/css/suppliers.css}">
+</head>
+
+<body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+<aside th:replace="~{fragments/layout :: sidebar('suppliers-register')}"></aside>
+<div class="sidebar-scrim" data-sidebar-scrim hidden></div>
+
+<main class="app-main" id="conteudo">
+    <div class="page page--full">
+
+        <header class="page-head">
+            <p class="page-head__eyebrow">Governança · Fornecedores</p>
+            <h1 class="page-head__title">Cadastrar Fornecedor</h1>
+            <p class="page-head__subtitle">Cadastre o fornecedor junto com a ficha de qualificação e os documentos que a comprovam. Tudo é salvo de uma vez.</p>
+        </header>
+
+        <div class="nip-layout" data-layout>
+            <section class="card nip-card" aria-label="Formulário de cadastro do fornecedor">
+                <form class="nip-form" data-supplier-form novalidate>
+
+                    <div class="alert nip-form__alert" role="alert" data-form-alert hidden>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                        <span></span>
+                    </div>
+
+                    <!-- Falha ao carregar categorias, bancos ou resultados: o envio fica bloqueado até recarregar -->
+                    <div class="empty empty--error supplier-lookups-error" data-lookups-error hidden>
+                        <span class="empty__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></span>
+                        <p class="empty__title">Não foi possível carregar as opções</p>
+                        <p class="empty__text" data-lookups-error-text></p>
+                        <button class="btn btn--secondary btn--sm" type="button" data-lookups-retry>Tentar novamente</button>
+                    </div>
+
+                    <!-- 1. Identificação ------------------------------------------------ -->
+                    <section class="nip-section" aria-labelledby="secao-identificacao">
+                        <header class="nip-section__head">
+                            <span class="nip-section__step" aria-hidden="true">1</span>
+                            <div>
+                                <h2 class="nip-section__title" id="secao-identificacao">Identificação</h2>
+                                <p class="nip-section__description">Dados cadastrais da empresa. O CNPJ não pode estar em outro fornecedor.</p>
+                            </div>
+                        </header>
+
+                        <div class="form-grid">
+                            <div class="field" data-field="supplier.cnpj">
+                                <label class="field__label" for="supplier-cnpj">CNPJ <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain nip-input--mono" id="supplier-cnpj" name="supplier.cnpj" type="text"
+                                           maxlength="18" placeholder="00.000.000/0000-00" autocomplete="off" spellcheck="false" autocapitalize="characters" required
+                                           aria-describedby="supplier-cnpj-help supplier-cnpj-error">
+                                </div>
+                                <p class="field__help" id="supplier-cnpj-help">Aceita o formato com letras e números.</p>
+                                <p class="field__error" id="supplier-cnpj-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="supplier.stateRegistration">
+                                <label class="field__label" for="supplier-ie">Inscrição estadual <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain nip-input--mono" id="supplier-ie" name="supplier.stateRegistration" type="text"
+                                           maxlength="20" autocomplete="off" spellcheck="false" required aria-describedby="supplier-ie-error">
+                                </div>
+                                <!-- Depois do input: setFieldError marca o primeiro input do campo -->
+                                <label class="supplier-check">
+                                    <input type="checkbox" data-ie-exempt>
+                                    <span>Empresa isenta de inscrição estadual</span>
+                                </label>
+                                <p class="field__error" id="supplier-ie-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="supplier.corporateName">
+                                <label class="field__label" for="supplier-corporate-name">Razão social <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="supplier-corporate-name" name="supplier.corporateName" type="text"
+                                           maxlength="255" autocomplete="off" required aria-describedby="supplier-corporate-name-error">
+                                </div>
+                                <p class="field__error" id="supplier-corporate-name-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="supplier.tradeName">
+                                <label class="field__label" for="supplier-trade-name">Nome fantasia <span class="field__optional">(opcional)</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="supplier-trade-name" name="supplier.tradeName" type="text"
+                                           maxlength="255" autocomplete="off" aria-describedby="supplier-trade-name-error">
+                                </div>
+                                <p class="field__error" id="supplier-trade-name-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field field--full" data-field="supplier.supplyCategoryId">
+                                <label class="field__label" for="supplier-category">Produto ou serviço fornecido <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <select class="field__input field__input--plain field__input--select" id="supplier-category" name="supplier.supplyCategoryId"
+                                            required disabled aria-describedby="supplier-category-empty supplier-category-error">
+                                        <option value="">Carregando categorias...</option>
+                                    </select>
+                                </div>
+                                <p class="supplier-notice" id="supplier-category-empty" data-category-empty hidden>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
+                                    <span>Nenhuma categoria de fornecimento ativa. Peça a um administrador para cadastrar uma antes de continuar.</span>
+                                </p>
+                                <p class="field__error" id="supplier-category-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field field--full" data-field="supplier.productDescription">
+                                <label class="field__label" for="supplier-product">Descrição do fornecimento <span class="field__optional">(opcional)</span></label>
+                                <div class="field__control">
+                                    <textarea class="field__input field__input--plain field__input--textarea" id="supplier-product" name="supplier.productDescription"
+                                              rows="3" placeholder="O que a empresa fornece, em poucas linhas" aria-describedby="supplier-product-error"></textarea>
+                                </div>
+                                <p class="field__error" id="supplier-product-error" data-field-error hidden></p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 2. Endereço (opcional) ----------------------------------------- -->
+                    <section class="nip-section" aria-labelledby="secao-endereco">
+                        <header class="nip-section__head">
+                            <span class="nip-section__step" aria-hidden="true">2</span>
+                            <div>
+                                <h2 class="nip-section__title" id="secao-endereco">Endereço</h2>
+                                <p class="nip-section__description">Opcional. Preencha o que tiver em mãos.</p>
+                            </div>
+                        </header>
+
+                        <div class="form-grid form-grid--4">
+                            <div class="field" data-field="supplier.zipCode">
+                                <label class="field__label" for="supplier-zip">CEP</label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain nip-input--mono" id="supplier-zip" name="supplier.zipCode" type="text"
+                                           inputmode="numeric" maxlength="9" placeholder="00000-000" autocomplete="off" aria-describedby="supplier-zip-error">
+                                </div>
+                                <p class="field__error" id="supplier-zip-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field field--span-3" data-field="supplier.street">
+                                <label class="field__label" for="supplier-street">Rua</label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="supplier-street" name="supplier.street" type="text"
+                                           maxlength="255" autocomplete="off" aria-describedby="supplier-street-error">
+                                </div>
+                                <p class="field__error" id="supplier-street-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="supplier.number">
+                                <label class="field__label" for="supplier-number">Número</label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="supplier-number" name="supplier.number" type="text"
+                                           maxlength="255" autocomplete="off" aria-describedby="supplier-number-error">
+                                </div>
+                                <p class="field__error" id="supplier-number-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="supplier.complement">
+                                <label class="field__label" for="supplier-complement">Complemento</label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="supplier-complement" name="supplier.complement" type="text"
+                                           maxlength="100" autocomplete="off" aria-describedby="supplier-complement-error">
+                                </div>
+                                <p class="field__error" id="supplier-complement-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field field--span-2" data-field="supplier.neighborhood">
+                                <label class="field__label" for="supplier-neighborhood">Bairro</label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="supplier-neighborhood" name="supplier.neighborhood" type="text"
+                                           maxlength="100" autocomplete="off" aria-describedby="supplier-neighborhood-error">
+                                </div>
+                                <p class="field__error" id="supplier-neighborhood-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field field--span-3" data-field="supplier.city">
+                                <label class="field__label" for="supplier-city">Cidade</label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="supplier-city" name="supplier.city" type="text"
+                                           maxlength="100" autocomplete="off" aria-describedby="supplier-city-error">
+                                </div>
+                                <p class="field__error" id="supplier-city-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="supplier.state">
+                                <label class="field__label" for="supplier-state">UF</label>
+                                <div class="field__control">
+                                    <select class="field__input field__input--plain field__input--select" id="supplier-state" name="supplier.state"
+                                            aria-describedby="supplier-state-error">
+                                        <option value="">Selecione</option>
+                                    </select>
+                                </div>
+                                <p class="field__error" id="supplier-state-error" data-field-error hidden></p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 3. Contato ------------------------------------------------------ -->
+                    <section class="nip-section" aria-labelledby="secao-contato">
+                        <header class="nip-section__head">
+                            <span class="nip-section__step" aria-hidden="true">3</span>
+                            <div>
+                                <h2 class="nip-section__title" id="secao-contato">Contato</h2>
+                                <p class="nip-section__description">Quem responde pelo fornecedor e como falar com essa pessoa.</p>
+                            </div>
+                        </header>
+
+                        <div class="form-grid">
+                            <div class="field" data-field="supplier.contactName">
+                                <label class="field__label" for="supplier-contact">Nome do contato <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="supplier-contact" name="supplier.contactName" type="text"
+                                           maxlength="150" autocomplete="off" required aria-describedby="supplier-contact-error">
+                                </div>
+                                <p class="field__error" id="supplier-contact-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="supplier.email">
+                                <label class="field__label" for="supplier-email">E-mail <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="supplier-email" name="supplier.email" type="email"
+                                           maxlength="255" autocomplete="off" spellcheck="false" placeholder="contato@empresa.com.br" required aria-describedby="supplier-email-error">
+                                </div>
+                                <p class="field__error" id="supplier-email-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="supplier.phone">
+                                <label class="field__label" for="supplier-phone">Telefone <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain nip-input--mono" id="supplier-phone" name="supplier.phone" type="tel"
+                                           inputmode="numeric" maxlength="15" placeholder="(00) 00000-0000" autocomplete="off" required aria-describedby="supplier-phone-error">
+                                </div>
+                                <p class="field__error" id="supplier-phone-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="supplier.website">
+                                <label class="field__label" for="supplier-website">Site <span class="field__optional">(opcional)</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="supplier-website" name="supplier.website" type="text"
+                                           inputmode="url" maxlength="255" autocomplete="off" spellcheck="false" placeholder="www.empresa.com.br" aria-describedby="supplier-website-error">
+                                </div>
+                                <p class="field__error" id="supplier-website-error" data-field-error hidden></p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 4. Dados bancários ---------------------------------------------- -->
+                    <section class="nip-section" aria-labelledby="secao-banco">
+                        <header class="nip-section__head">
+                            <span class="nip-section__step" aria-hidden="true">4</span>
+                            <div>
+                                <h2 class="nip-section__title" id="secao-banco">Dados bancários</h2>
+                                <p class="nip-section__description">Conta usada nos pagamentos ao fornecedor.</p>
+                            </div>
+                        </header>
+
+                        <div class="form-grid form-grid--4">
+                            <div class="field field--span-2" data-field="supplier.bankId">
+                                <label class="field__label" for="supplier-bank">Banco <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <select class="field__input field__input--plain field__input--select" id="supplier-bank" name="supplier.bankId"
+                                            required disabled aria-describedby="supplier-bank-error">
+                                        <option value="">Carregando bancos...</option>
+                                    </select>
+                                </div>
+                                <p class="field__error" id="supplier-bank-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="supplier.agency">
+                                <label class="field__label" for="supplier-agency">Agência <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain nip-input--mono" id="supplier-agency" name="supplier.agency" type="text"
+                                           maxlength="10" autocomplete="off" spellcheck="false" placeholder="0001" required aria-describedby="supplier-agency-error">
+                                </div>
+                                <p class="field__error" id="supplier-agency-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="supplier.account">
+                                <label class="field__label" for="supplier-account">Conta <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain nip-input--mono" id="supplier-account" name="supplier.account" type="text"
+                                           maxlength="20" autocomplete="off" spellcheck="false" placeholder="12345-6" required aria-describedby="supplier-account-error">
+                                </div>
+                                <p class="field__error" id="supplier-account-error" data-field-error hidden></p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 5. Ficha de qualificação ---------------------------------------- -->
+                    <section class="nip-section" aria-labelledby="secao-qualificacao">
+                        <header class="nip-section__head">
+                            <span class="nip-section__step" aria-hidden="true">5</span>
+                            <div>
+                                <h2 class="nip-section__title" id="secao-qualificacao">Ficha de qualificação</h2>
+                                <p class="nip-section__description">Quem preencheu a ficha pelo fornecedor, quando, e o resultado da avaliação.</p>
+                            </div>
+                        </header>
+
+                        <div class="form-grid">
+                            <div class="field" data-field="qualification.filledByName">
+                                <label class="field__label" for="qualification-filled-by">Preenchida por <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="qualification-filled-by" name="qualification.filledByName" type="text"
+                                           maxlength="150" autocomplete="off" placeholder="Nome do responsável no fornecedor" required aria-describedby="qualification-filled-by-error">
+                                </div>
+                                <p class="field__error" id="qualification-filled-by-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="qualification.filledByPosition">
+                                <label class="field__label" for="qualification-position">Cargo <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="qualification-position" name="qualification.filledByPosition" type="text"
+                                           maxlength="100" autocomplete="off" required aria-describedby="qualification-position-error">
+                                </div>
+                                <p class="field__error" id="qualification-position-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="qualification.filledAt">
+                                <label class="field__label" for="qualification-filled-at">Data do preenchimento <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="qualification-filled-at" name="qualification.filledAt" type="date"
+                                           required aria-describedby="qualification-filled-at-error">
+                                </div>
+                                <p class="field__error" id="qualification-filled-at-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field" data-field="qualification.qualificationDate">
+                                <label class="field__label" for="qualification-date">Data da qualificação <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <input class="field__input field__input--plain" id="qualification-date" name="qualification.qualificationDate" type="date"
+                                           required aria-describedby="qualification-date-error">
+                                </div>
+                                <p class="field__error" id="qualification-date-error" data-field-error hidden></p>
+                            </div>
+
+                            <fieldset class="field field--full nip-natures" data-field="qualification.resultId">
+                                <legend class="field__label">Resultado <span class="field__required" aria-hidden="true">*</span></legend>
+                                <div class="nature-options supplier-results" data-results aria-describedby="qualification-result-error">
+                                    <span class="skeleton nature-option--skeleton"></span>
+                                    <span class="skeleton nature-option--skeleton"></span>
+                                    <span class="skeleton nature-option--skeleton"></span>
+                                </div>
+                                <p class="field__error" id="qualification-result-error" data-field-error hidden></p>
+                            </fieldset>
+
+                            <div class="field field--full supplier-reveal" data-field="qualification.resultNotes" data-result-notes hidden>
+                                <label class="field__label" for="qualification-result-notes">Observação do resultado <span class="field__required" aria-hidden="true">*</span></label>
+                                <div class="field__control">
+                                    <textarea class="field__input field__input--plain field__input--textarea" id="qualification-result-notes" name="qualification.resultNotes"
+                                              rows="3" placeholder="O que levou a esse resultado e o que precisa ser acompanhado" aria-describedby="qualification-result-notes-help qualification-result-notes-error"></textarea>
+                                </div>
+                                <p class="field__help" id="qualification-result-notes-help">Obrigatória quando o resultado não é Aprovado.</p>
+                                <p class="field__error" id="qualification-result-notes-error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="field field--full" data-field="qualification.boardApprovalNotes">
+                                <label class="field__label" for="qualification-board">Parecer da diretoria <span class="field__optional">(opcional)</span></label>
+                                <div class="field__control">
+                                    <textarea class="field__input field__input--plain field__input--textarea" id="qualification-board" name="qualification.boardApprovalNotes"
+                                              rows="3" aria-describedby="qualification-board-error"></textarea>
+                                </div>
+                                <p class="field__error" id="qualification-board-error" data-field-error hidden></p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 6. Documentos --------------------------------------------------- -->
+                    <section class="nip-section supplier-docs" aria-labelledby="secao-documentos" data-docs-section>
+                        <header class="nip-section__head supplier-docs__head">
+                            <span class="nip-section__step" aria-hidden="true">6</span>
+                            <div>
+                                <h2 class="nip-section__title" id="secao-documentos">Documentos</h2>
+                                <p class="nip-section__description">Ao menos um documento. Arraste vários arquivos de uma vez para criar um documento para cada.</p>
+                            </div>
+                            <button class="btn btn--secondary btn--sm supplier-docs__add" type="button" data-doc-add>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                                <span>Adicionar documento</span>
+                            </button>
+                        </header>
+
+                        <div class="supplier-docs__body">
+                            <div class="doc-toolbar" data-field="documents">
+                                <p class="doc-toolbar__count" data-doc-count aria-live="polite"></p>
+                                <div class="doc-toolbar__size">
+                                    <span class="doc-toolbar__size-text" data-doc-size-text></span>
+                                    <span class="doc-meter" aria-hidden="true"><span class="doc-meter__fill" data-doc-size-fill></span></span>
+                                </div>
+                                <p class="field__error doc-toolbar__error" data-field-error hidden></p>
+                            </div>
+
+                            <div class="doc-list" data-doc-list></div>
+                        </div>
+
+                        <!-- Aparece enquanto arquivos são arrastados sobre a seção -->
+                        <div class="supplier-docs__dropover" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8"/><path d="m8 17 4-4 4 4"/><path d="M20.4 14.5A5 5 0 0 0 18 5h-1.3A8 8 0 1 0 4 15.3"/></svg>
+                            <span>Solte para criar um documento por arquivo</span>
+                        </div>
+                    </section>
+
+                    <!-- Ações: barra fixa no rodapé do card enquanto o formulário rola -->
+                    <footer class="nip-form__actions">
+                        <p class="nip-form__progress" data-progress-compact aria-hidden="true"></p>
+                        <p class="nip-form__hint"><span class="field__required" aria-hidden="true">*</span> Campos obrigatórios</p>
+                        <div class="nip-form__buttons">
+                            <button class="btn btn--secondary" type="button" data-clear>Limpar</button>
+                            <button class="btn btn--primary" type="submit" data-submit disabled>
+                                <span class="btn__spinner" aria-hidden="true" hidden></span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-submit-icon><path d="M20 6 9 17l-5-5"/></svg>
+                                <span data-submit-label>Cadastrar fornecedor</span>
+                            </button>
+                        </div>
+                    </footer>
+                </form>
+            </section>
+
+            <!-- Resumo ao vivo (só em telas largas) -->
+            <aside class="nip-aside" aria-label="Resumo do fornecedor">
+                <section class="card nip-summary">
+                    <header class="nip-summary__head">
+                        <h2 class="nip-summary__title">Resumo</h2>
+                        <span class="nip-summary__count" data-progress-text></span>
+                    </header>
+                    <div class="nip-meter" role="progressbar" aria-label="Campos obrigatórios preenchidos"
+                         aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" data-progress-bar>
+                        <span class="nip-meter__fill" data-progress-fill></span>
+                    </div>
+
+                    <div class="nip-summary__hero supplier-hero">
+                        <p class="nip-summary__label">Fornecedor</p>
+                        <p class="nip-summary__number supplier-hero__cnpj" data-summary="cnpj"></p>
+                        <p class="supplier-hero__name" data-summary="corporateName"></p>
+                        <div class="nip-summary__badges">
+                            <span class="badge result-badge" data-summary-result hidden></span>
+                        </div>
+                    </div>
+
+                    <dl class="nip-summary__list">
+                        <div><dt>Fornecimento</dt><dd data-summary="supplyCategoryId"></dd></div>
+                        <div><dt>Contato</dt><dd data-summary="contactName"></dd></div>
+                        <div><dt>Telefone</dt><dd data-summary="phone"></dd></div>
+                        <div><dt>Banco</dt><dd data-summary="bankId"></dd></div>
+                        <div><dt>Qualificação</dt><dd data-summary="qualificationDate"></dd></div>
+                    </dl>
+
+                    <div class="supplier-summary-docs">
+                        <div class="supplier-summary-docs__head">
+                            <h3 class="supplier-summary-docs__title">Documentos</h3>
+                            <span class="nip-summary__count" data-summary-docs-size></span>
+                        </div>
+                        <ul class="supplier-summary-docs__list" data-summary-docs></ul>
+                    </div>
+                </section>
+
+                <section class="nip-tips" aria-labelledby="dicas-title">
+                    <h2 class="nip-tips__title" id="dicas-title">Antes de cadastrar</h2>
+                    <ul class="nip-tips__list">
+                        <li>O CNPJ é único: um fornecedor já cadastrado não entra de novo.</li>
+                        <li>De 1 a 10 documentos, até 8 MB cada e 50 MB somados.</li>
+                        <li>Arquivos aceitos: PDF, JPG, PNG, Word e Excel.</li>
+                        <li>Resultado diferente de Aprovado exige uma observação.</li>
+                    </ul>
+                </section>
+            </aside>
+        </div>
+
+        <!-- Confirmação após cadastrar -->
+        <section class="card nip-success" data-success hidden aria-labelledby="sucesso-title">
+            <span class="nip-success__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <h2 class="nip-success__title" id="sucesso-title" tabindex="-1">Fornecedor cadastrado</h2>
+            <p class="nip-success__text" data-success-text></p>
+
+            <dl class="nip-success__list" data-success-list></dl>
+
+            <div class="supplier-success-docs">
+                <h3 class="supplier-success-docs__title">Documentos enviados</h3>
+                <ul class="supplier-success-docs__list" data-success-docs></ul>
+            </div>
+
+            <div class="nip-success__actions">
+                <button class="btn btn--primary" type="button" data-register-another>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>Cadastrar outro fornecedor</span>
+                </button>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<!-- Cartão de um documento: o JS clona, numera ("Documento N") e liga os campos -->
+<template data-doc-template>
+    <article class="doc-card" data-doc>
+        <header class="doc-card__head">
+            <span class="doc-card__tab">
+                <svg class="doc-card__tab-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                <span data-doc-title>Documento 1</span>
+            </span>
+            <button class="icon-btn icon-btn--danger doc-card__remove" type="button" data-doc-remove>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            </button>
+        </header>
+
+        <div class="doc-card__body">
+            <div class="field doc-file" data-doc-field="file">
+                <input type="file" hidden data-doc-input="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx">
+                <button class="doc-drop" type="button" data-doc-drop>
+                    <span class="doc-drop__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8"/><path d="m8 17 4-4 4 4"/><path d="M20.4 14.5A5 5 0 0 0 18 5h-1.3A8 8 0 1 0 4 15.3"/></svg>
+                    </span>
+                    <span class="doc-drop__text">
+                        <span class="doc-drop__title">Arraste o arquivo aqui ou <span class="doc-drop__link">escolha no computador</span></span>
+                        <span class="doc-drop__hint">PDF, JPG, PNG, Word ou Excel, até 8 MB</span>
+                    </span>
+                </button>
+                <div class="doc-chip" data-doc-chip hidden>
+                    <span class="doc-type" data-doc-type></span>
+                    <span class="doc-chip__meta">
+                        <span class="doc-chip__name" data-doc-filename></span>
+                        <span class="doc-chip__size" data-doc-filesize></span>
+                    </span>
+                    <button class="btn btn--secondary btn--sm" type="button" data-doc-replace>Trocar</button>
+                    <button class="icon-btn icon-btn--danger" type="button" data-doc-clear aria-label="Remover arquivo" data-tooltip="Remover arquivo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <p class="field__error" data-field-error hidden></p>
+            </div>
+
+            <div class="form-grid">
+                <div class="field" data-doc-field="name">
+                    <label class="field__label" data-doc-label="name">Nome do documento <span class="field__required" aria-hidden="true">*</span></label>
+                    <div class="field__control">
+                        <input class="field__input field__input--plain" type="text" maxlength="255" autocomplete="off"
+                               placeholder="Ex.: Contrato social" data-doc-input="name">
+                    </div>
+                    <p class="field__error" data-field-error hidden></p>
+                </div>
+
+                <div class="field" data-doc-field="description">
+                    <label class="field__label" data-doc-label="description">Descrição <span class="field__required" aria-hidden="true">*</span></label>
+                    <div class="field__control">
+                        <input class="field__input field__input--plain" type="text" maxlength="255" autocomplete="off"
+                               placeholder="Ex.: Última alteração registrada na junta" data-doc-input="description">
+                    </div>
+                    <p class="field__error" data-field-error hidden></p>
+                </div>
+            </div>
+
+            <div class="doc-card__row">
+                <div class="doc-expiry">
+                    <label class="doc-switch">
+                        <input type="checkbox" role="switch" data-doc-input="hasExpiry">
+                        <span class="doc-switch__track" aria-hidden="true"></span>
+                        <span class="doc-switch__label">Tem data de validade</span>
+                    </label>
+                    <div class="field doc-expiry__date" data-doc-field="expiryDate" hidden>
+                        <label class="field__label" data-doc-label="expiryDate">Válido até <span class="field__required" aria-hidden="true">*</span></label>
+                        <div class="field__control">
+                            <input class="field__input field__input--plain" type="date" data-doc-input="expiryDate">
+                        </div>
+                        <p class="doc-expiry__warning" data-doc-expired hidden>Esse documento já está vencido.</p>
+                        <p class="field__error" data-field-error hidden></p>
+                    </div>
+                </div>
+
+                <fieldset class="field doc-conformity" data-doc-field="isConformity">
+                    <legend class="field__label">Situação</legend>
+                    <div class="doc-segment">
+                        <label class="doc-segment__option">
+                            <input type="radio" value="true" checked data-doc-input="isConformity">
+                            <span>Conforme</span>
+                        </label>
+                        <label class="doc-segment__option doc-segment__option--danger">
+                            <input type="radio" value="false" data-doc-input="isConformity">
+                            <span>Não conforme</span>
+                        </label>
+                    </div>
+                    <p class="field__error" data-field-error hidden></p>
+                </fieldset>
+            </div>
+
+            <button class="doc-card__note-toggle" type="button" data-doc-note-toggle aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Adicionar observação</span>
+            </button>
+            <div class="field" data-doc-field="notes" hidden>
+                <label class="field__label" data-doc-label="notes">Observação <span class="field__optional">(opcional)</span></label>
+                <div class="field__control">
+                    <textarea class="field__input field__input--plain field__input--textarea" rows="2" data-doc-input="notes"></textarea>
+                </div>
+                <p class="field__error" data-field-error hidden></p>
+            </div>
+        </div>
+    </article>
+</template>
+
+<script type="module" th:src="@{/js/suppliers/register.js}"></script>
+</body>
+</html>
