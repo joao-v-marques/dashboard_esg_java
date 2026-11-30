@@ -74,12 +74,70 @@ async function readJson(response) {
     }
 }
 
+/**
+ * Envia um multipart/form-data (arquivos) com o mesmo contrato de erro do request().
+ * Usa XMLHttpRequest porque o fetch não informa o progresso do upload, e envios
+ * com vários arquivos podem passar de dezenas de MB. O Content-Type não é definido
+ * aqui: o navegador monta o boundary do FormData sozinho.
+ * @param {string} path caminho relativo à aplicação
+ * @param {FormData} formData partes do envio
+ * @param {object} options method e onProgress(fração de 0 a 1)
+ */
+export function upload(path, formData, { method = 'POST', onProgress } = {}) {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, url(path));
+        xhr.withCredentials = true;
+        xhr.setRequestHeader('Accept', 'application/json');
+
+        if (onProgress) {
+            xhr.upload.addEventListener('progress', (event) => {
+                if (event.lengthComputable) onProgress(event.loaded / event.total);
+            });
+        }
+
+        xhr.addEventListener('error', () => {
+            reject(new ApiError(0, 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.'));
+        });
+
+        xhr.addEventListener('load', () => {
+            if (xhr.status === 401) {
+                window.location.assign(url('login?erro=sessao-expirada'));
+                return; // promise fica pendente enquanto a página troca
+            }
+
+            let data = null;
+            const type = xhr.getResponseHeader('Content-Type') ?? '';
+            if (xhr.status !== 204 && type.includes('application/json')) {
+                try {
+                    data = JSON.parse(xhr.responseText);
+                } catch {
+                    data = null;
+                }
+            }
+
+            if (xhr.status >= 200 && xhr.status < 300) {
+                resolve(data);
+                return;
+            }
+            reject(new ApiError(
+                xhr.status,
+                data?.message ?? 'Ocorreu um erro inesperado. Tente novamente em instantes.',
+                data?.fields ?? {},
+            ));
+        });
+
+        xhr.send(formData);
+    });
+}
+
 // Atalhos por método HTTP, usados pelas telas de cadastro
 export const api = {
     get: (path) => request(path),
     post: (path, body) => request(path, { method: 'POST', body }),
     put: (path, body) => request(path, { method: 'PUT', body }),
     patch: (path, body) => request(path, { method: 'PATCH', body }),
+    upload,
 };
 
 export const auth = {
