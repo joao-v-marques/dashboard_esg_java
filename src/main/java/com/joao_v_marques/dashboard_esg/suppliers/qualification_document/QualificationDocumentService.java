@@ -7,6 +7,7 @@ import com.joao_v_marques.dashboard_esg.shared.storage.FileTypes;
 import com.joao_v_marques.dashboard_esg.shared.storage.StoredFile;
 import com.joao_v_marques.dashboard_esg.shared.storage.StoredFileService;
 import com.joao_v_marques.dashboard_esg.shared.storage.dto.StoredFileResponse;
+import com.joao_v_marques.dashboard_esg.suppliers.qualification_document.dto.QualificationDocumentRenewRequest;
 import com.joao_v_marques.dashboard_esg.suppliers.qualification_document.dto.QualificationDocumentRequest;
 import com.joao_v_marques.dashboard_esg.suppliers.qualification_document.dto.QualificationDocumentResponse;
 import com.joao_v_marques.dashboard_esg.suppliers.supplier_qualification.SupplierQualification;
@@ -19,6 +20,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -65,19 +67,13 @@ public class QualificationDocumentService {
             Integer qualificationId,
             MultipartFile file
     ) {
-        // Validações da qualificação
-        SupplierQualification qualification = qualificationRepository.findById(qualificationId)
-                .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrada nenhuma ficha com o ID informado."));
-        if (!qualification.getSupplier().isActive()) {
-            throw new IllegalArgumentException("Não é possível inserir documentos na ficha de um fornecedor inativo.");
-        }
+        SupplierQualification qualification = findQualificationOfActiveSupplier(qualificationId);
 
         if (request.hasExpiry() && request.expiryDate() == null) {
             throw new IllegalArgumentException("Informe a data de validade do documento.");
         }
 
-        User user = userRepository.findById(currentUser.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrado usuário com o ID informado."));
+        User user = findUser(currentUser);
 
         StoredFile storedFile = storedFileService.store(file, DOCUMENT_POLICY, user);
 
@@ -89,12 +85,86 @@ public class QualificationDocumentService {
         document.setHasExpiry(request.hasExpiry());
         document.setExpiryDate(request.hasExpiry() ? request.expiryDate() : null);
         document.setConformity(request.isConformity());
-        document.setNotes( StringUtils.hasText(request.notes()) ? request.notes().trim() : null);
+        document.setNotes(normalizeNotes(request.notes()));
         document.setInsertedBy(user);
 
         repository.save(document);
 
         return toResponse(document);
+    }
+
+    // Função POST (renew) para renovar um documento com validade: o antigo é mantido como histórico (is_current = false)
+    // e o novo aponta para ele em replaces_document_id, herdando nome e descrição
+    @Transactional
+    public QualificationDocumentResponse renew(
+            QualificationDocumentRenewRequest request,
+            UserPrincipal currentUser,
+            Integer qualificationId,
+            Integer documentId,
+            MultipartFile file
+    ) {
+        SupplierQualification qualification = findQualificationOfActiveSupplier(qualificationId);
+
+        QualificationDocument previous = repository.findByIdAndQualificationId(documentId, qualificationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrado nenhum documento com o ID informado nesta ficha."));
+
+        // Validações de regra de negócio antes do upload: requisição recusada nunca grava arquivo no disco
+        if (!previous.isCurrent()) {
+            throw new IllegalArgumentException("Este documento já foi renovado.");
+        }
+        if (!previous.isHasExpiry()) {
+            throw new IllegalArgumentException("Somente documentos com validade podem ser renovados.");
+        }
+        if (!request.expiryDate().isAfter(previous.getExpiryDate())) {
+            throw new IllegalArgumentException("A nova validade deve ser posterior à validade do documento renovado.");
+        }
+
+        User user = findUser(currentUser);
+
+        StoredFile storedFile = storedFileService.store(file, DOCUMENT_POLICY, user);
+
+        // O documento renovado sai de vigência; quem renovou fica registrado como última alteração
+        previous.setCurrent(false);
+        previous.setUpdatedAt(OffsetDateTime.now());
+        previous.setUpdatedBy(user);
+
+        QualificationDocument renewed = new QualificationDocument();
+        renewed.setQualification(qualification);
+        renewed.setName(previous.getName());
+        renewed.setDescription(previous.getDescription());
+        renewed.setFile(storedFile);
+        renewed.setHasExpiry(true);
+        renewed.setExpiryDate(request.expiryDate());
+        renewed.setReplacesDocument(previous);
+        renewed.setConformity(request.isConformity());
+        renewed.setNotes(normalizeNotes(request.notes()));
+        renewed.setInsertedBy(user);
+
+        // Renovações simultâneas do mesmo documento esbarram na uq_document_replaces -> 409 e rollback do arquivo
+        repository.save(renewed);
+
+        return toResponse(renewed);
+    }
+
+    // Valida se a ficha existe e se o fornecedor ainda está ativo para receber documentos
+    private SupplierQualification findQualificationOfActiveSupplier(Integer qualificationId) {
+        SupplierQualification qualification = qualificationRepository.findById(qualificationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrada nenhuma ficha com o ID informado."));
+        if (!qualification.getSupplier().isActive()) {
+            throw new IllegalArgumentException("Não é possível inserir documentos na ficha de um fornecedor inativo.");
+        }
+
+        return qualification;
+    }
+
+    private User findUser(UserPrincipal currentUser) {
+        return userRepository.findById(currentUser.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrado usuário com o ID informado."));
+    }
+
+    // Observação é opcional: texto em branco vira null
+    private String normalizeNotes(String notes) {
+        return StringUtils.hasText(notes) ? notes.trim() : null;
     }
 
     // Função para transformar entidade em dto de response

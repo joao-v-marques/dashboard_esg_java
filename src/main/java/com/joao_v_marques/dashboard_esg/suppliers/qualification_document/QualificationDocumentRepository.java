@@ -4,9 +4,13 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface QualificationDocumentRepository extends JpaRepository<QualificationDocument, Integer> {
 
     @EntityGraph(attributePaths = {"file", "insertedBy", "updatedBy"})
     List<QualificationDocument> findByQualificationIdOrderByCreatedAtAscIdAsc(Integer qualificationId);
+
+    // Busca restrita à ficha: documento de outra ficha é tratado como inexistente
+    Optional<QualificationDocument> findByIdAndQualificationId(Integer id, Integer qualificationId);
 }
