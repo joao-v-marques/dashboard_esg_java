@@ -7,6 +7,10 @@
    a seção ativa no hash da URL e liga busca, filtro de status e ações aos
    modais. Cada tela descreve as próprias seções (ver js/settings/sections.js).
 
+   Chaves opcionais de seção, além das de js/settings/sections.js:
+     canCreate(ctx)  false esconde o botão "Novo" (ex.: cadastro só de administradores)
+     note(ctx)       texto do aviso [data-section-note] acima da tabela, se a tela tiver
+
    options:
      pageTitle  título usado no <title> junto com o nome da seção
      extras     { chave: endpoint } carregados uma vez e expostos em ctx.extras
@@ -31,6 +35,7 @@ export function initSettingsPage(SECTIONS, { pageTitle = 'Configurações', extr
     const statusFilter = document.querySelector('[data-status-filter]');
     const resultsEl = document.querySelector('[data-results]');
     const tableEl = document.querySelector('[data-table]');
+    const noteEl = document.querySelector('[data-section-note]');
 
     const state = {
         section: findSection(location.hash) ?? SECTIONS[0],
@@ -205,6 +210,13 @@ export function initSettingsPage(SECTIONS, { pageTitle = 'Configurações', extr
         searchInput.setAttribute('aria-label', section.searchPlaceholder);
         // Formulários podem depender de outras seções (ex.: usuário usa funções/setores); espera tudo carregar
         newButton.disabled = SECTIONS.some((s) => state.data[s.id].status === 'loading');
+        newButton.hidden = section.canCreate ? !section.canCreate(ctx) : false;
+
+        if (noteEl) {
+            const note = section.note?.(ctx) ?? null;
+            noteEl.hidden = !note;
+            noteEl.querySelector('[data-section-note-text]').textContent = note ?? '';
+        }
 
         const rows = visibleRows(section, entry.rows);
 
@@ -246,7 +258,11 @@ export function initSettingsPage(SECTIONS, { pageTitle = 'Configurações', extr
     function actionsFor(section, row) {
         // O backend não permite editar um registro inativo: na linha inativa só existe "Reativar"
         if (!row.isActive) {
-            return [{ icon: 'restore', label: 'Reativar', onClick: () => toggleStatus(section, row, true) }];
+            return [{
+                icon: 'restore', label: 'Reativar',
+                onClick: () => toggleStatus(section, row, true),
+                disabledReason: section.toggleBlockedReason(row, ctx),
+            }];
         }
         return [
             { icon: 'edit', label: 'Editar', onClick: () => openEdit(section, row), disabledReason: section.editBlockedReason(row, ctx) },

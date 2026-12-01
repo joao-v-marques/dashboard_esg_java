@@ -25,13 +25,13 @@ function el(tag, className, text) {
     return node;
 }
 
-function statusBadge(row) {
+export function statusBadge(row) {
     return row.isActive
         ? el('span', 'badge badge--success', 'Ativo')
         : el('span', 'badge badge--muted', 'Inativo');
 }
 
-function primaryCell({ title, subtitle, avatar, tags = [] }) {
+export function primaryCell({ title, subtitle, avatar, tags = [] }) {
     const cell = el('div', 'cell-primary');
     if (avatar) {
         const badge = el('span', 'avatar avatar--sm', avatar);
@@ -47,7 +47,7 @@ function primaryCell({ title, subtitle, avatar, tags = [] }) {
     return cell;
 }
 
-function tag(text, iconName) {
+export function tag(text, iconName) {
     const node = el('span', 'badge badge--plain badge--outline');
     if (iconName) node.innerHTML = ICONS[iconName];
     node.append(text);
