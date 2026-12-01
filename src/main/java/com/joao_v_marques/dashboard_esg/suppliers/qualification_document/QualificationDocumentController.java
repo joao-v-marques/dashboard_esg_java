@@ -1,10 +1,12 @@
 package com.joao_v_marques.dashboard_esg.suppliers.qualification_document;
 
 import com.joao_v_marques.dashboard_esg.shared.security.UserPrincipal;
+import com.joao_v_marques.dashboard_esg.shared.storage.FileDownloads;
 import com.joao_v_marques.dashboard_esg.suppliers.qualification_document.dto.QualificationDocumentRenewRequest;
 import com.joao_v_marques.dashboard_esg.suppliers.qualification_document.dto.QualificationDocumentRequest;
 import com.joao_v_marques.dashboard_esg.suppliers.qualification_document.dto.QualificationDocumentResponse;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,9 +27,21 @@ public class QualificationDocumentController {
         this.service = service;
     }
 
+    // GET dos documentos vigentes de todas as fichas (cada um traz o qualificationId), para o controle de vencimentos
+    @GetMapping(value = "/documents")
+    public List<QualificationDocumentResponse> findAllCurrent() {
+        return service.findAllCurrent();
+    }
+
     @GetMapping(value = "/{qualificationId}/documents")
     public List<QualificationDocumentResponse> findAllByQualification(@PathVariable Integer qualificationId) {
         return service.findAllByQualification(qualificationId);
+    }
+
+    // GET do arquivo de um documento: PDF e imagens abrem no navegador, o resto baixa (FileDownloads)
+    @GetMapping(value = "/{qualificationId}/documents/{documentId}/file")
+    public ResponseEntity<Resource> file(@PathVariable Integer qualificationId, @PathVariable Integer documentId) {
+        return FileDownloads.of(service.loadFile(qualificationId, documentId));
     }
 
     @PostMapping(value = "/{qualificationId}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

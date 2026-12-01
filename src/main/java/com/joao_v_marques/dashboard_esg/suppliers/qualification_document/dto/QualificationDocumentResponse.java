@@ -7,6 +7,8 @@ import java.time.OffsetDateTime;
 
 public record QualificationDocumentResponse(
         Integer id,
+        // Ficha dona do documento: na listagem geral (documentos vigentes de todas as fichas) liga o documento ao fornecedor
+        Integer qualificationId,
         String name,
         String description,
         StoredFileResponse file,

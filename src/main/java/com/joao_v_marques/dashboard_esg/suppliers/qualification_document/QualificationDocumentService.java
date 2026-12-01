@@ -6,6 +6,7 @@ import com.joao_v_marques.dashboard_esg.shared.storage.FilePolicy;
 import com.joao_v_marques.dashboard_esg.shared.storage.FileTypes;
 import com.joao_v_marques.dashboard_esg.shared.storage.StoredFile;
 import com.joao_v_marques.dashboard_esg.shared.storage.StoredFileService;
+import com.joao_v_marques.dashboard_esg.shared.storage.dto.FileContent;
 import com.joao_v_marques.dashboard_esg.shared.storage.dto.StoredFileResponse;
 import com.joao_v_marques.dashboard_esg.suppliers.qualification_document.dto.QualificationDocumentRenewRequest;
 import com.joao_v_marques.dashboard_esg.suppliers.qualification_document.dto.QualificationDocumentRequest;
@@ -57,6 +58,24 @@ public class QualificationDocumentService {
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    // GET dos documentos vigentes (não renovados) de todas as fichas: base do controle de vencimentos
+    @Transactional(readOnly = true)
+    public List<QualificationDocumentResponse> findAllCurrent() {
+        return repository.findByIsCurrentTrueOrderByIdAsc()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    // Conteúdo do arquivo de um documento (vigente ou histórico), restrito à ficha informada
+    @Transactional(readOnly = true)
+    public FileContent loadFile(Integer qualificationId, Integer documentId) {
+        QualificationDocument document = repository.findByIdAndQualificationId(documentId, qualificationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Não foi encontrado nenhum documento com o ID informado nesta ficha."));
+
+        return storedFileService.load(document.getFile());
     }
 
     // Função POST (create) para inserção de documentos na qualificação
@@ -199,6 +218,8 @@ public class QualificationDocumentService {
 
         return new QualificationDocumentResponse(
                 document.getId(),
+                // getId() de um proxy lazy não dispara consulta
+                document.getQualification().getId(),
                 document.getName(),
                 document.getDescription(),
                 StoredFileResponse.from(document.getFile()),

@@ -11,6 +11,10 @@ public interface QualificationDocumentRepository extends JpaRepository<Qualifica
     @EntityGraph(attributePaths = {"file", "insertedBy", "updatedBy"})
     List<QualificationDocument> findByQualificationIdOrderByCreatedAtAscIdAsc(Integer qualificationId);
 
+    // Documentos vigentes de todas as fichas (renovados ficam de fora: são histórico)
+    @EntityGraph(attributePaths = {"file", "insertedBy", "updatedBy"})
+    List<QualificationDocument> findByIsCurrentTrueOrderByIdAsc();
+
     // Busca restrita à ficha: documento de outra ficha é tratado como inexistente
     Optional<QualificationDocument> findByIdAndQualificationId(Integer id, Integer qualificationId);
 }
