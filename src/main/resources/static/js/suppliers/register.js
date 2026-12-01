@@ -13,91 +13,25 @@
    ========================================================================== */
 
 import '../shell.js';
-import { api } from '../api.js';
+import { api, url } from '../api.js';
 import { confirmModal } from '../modal.js';
-import { toast, setFieldError, clearFieldErrors, clearErrorOnInput, applyMask, normalize } from '../ui.js';
+import { toast, setFieldError, clearFieldErrors, clearErrorOnInput, applyMask } from '../ui.js';
 import { todayIso, formatDay, dateTimeFormat } from '../format.js';
+import {
+    APPROVED_RESULT_ID, UFS, MB, RESULT_HINTS, onlyDigits, cnpjChars, formatCnpj, isValidCnpj, formatPhone, formatZip,
+    formatSize, plural, fileKind, resultTone,
+} from './supplier-format.js';
 
 const ENDPOINT = 'api/suppliers/registration';
 const SUBMIT_LABEL = 'Cadastrar fornecedor';
 const EMPTY = '—';
 
-// Espelham o backend: resultado 1 é "Aprovado"; 1 a 10 documentos; 8 MB por arquivo e 50 MB por envio
-const APPROVED_RESULT_ID = 1;
+// Espelham o backend: 1 a 10 documentos; 8 MB por arquivo e 50 MB por envio
 const MAX_DOCUMENTS = 10;
-const MB = 1024 * 1024;
 const MAX_FILE_BYTES = 8 * MB;
 const MAX_TOTAL_BYTES = 50 * MB;
 
-const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
-
-// Extensões aceitas (o backend confere o conteúdo de verdade) e o selo de cada uma
-const FILE_KINDS = {
-    pdf: { label: 'PDF', tone: 'pdf' },
-    jpg: { label: 'JPG', tone: 'img' },
-    jpeg: { label: 'JPG', tone: 'img' },
-    png: { label: 'PNG', tone: 'img' },
-    doc: { label: 'DOC', tone: 'doc' },
-    docx: { label: 'DOC', tone: 'doc' },
-    xls: { label: 'XLS', tone: 'xls' },
-    xlsx: { label: 'XLS', tone: 'xls' },
-};
-
-const RESULT_HINTS = {
-    approved: 'Pode fornecer sem ressalvas.',
-    restricted: 'Pode fornecer, com pontos a acompanhar.',
-    rejected: 'Não está apto a fornecer.',
-};
-
 /* Máscaras ----------------------------------------------------------------- */
-
-const onlyDigits = (text) => String(text ?? '').replace(/\D/g, '');
-const cnpjChars = (text) => String(text ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 14);
-
-// "12ABC34501DE35" -> "12.ABC.345/01DE-35" (CNPJ alfanumérico: letras nas 12 primeiras posições)
-function formatCnpj(text) {
-    const c = cnpjChars(text);
-    let out = c.slice(0, 2);
-    if (c.length > 2) out += `.${c.slice(2, 5)}`;
-    if (c.length > 5) out += `.${c.slice(5, 8)}`;
-    if (c.length > 8) out += `/${c.slice(8, 12)}`;
-    if (c.length > 12) out += `-${c.slice(12, 14)}`;
-    return out;
-}
-
-// Dígito verificador do CNPJ alfanumérico: cada caractere vale (código ASCII - 48), pesos 2..9 da direita para a esquerda
-function cnpjCheckDigit(body) {
-    let sum = 0;
-    let weight = 2;
-    for (let i = body.length - 1; i >= 0; i--) {
-        sum += (body.charCodeAt(i) - 48) * weight;
-        weight = weight === 9 ? 2 : weight + 1;
-    }
-    const rest = sum % 11;
-    return rest < 2 ? 0 : 11 - rest;
-}
-
-function isValidCnpj(cnpj) {
-    if (!/^[0-9A-Z]{12}\d{2}$/.test(cnpj) || /^(.)\1{13}$/.test(cnpj)) return false;
-    const first = cnpjCheckDigit(cnpj.slice(0, 12));
-    const second = cnpjCheckDigit(cnpj.slice(0, 12) + first);
-    return cnpj.slice(12) === `${first}${second}`;
-}
-
-function formatPhone(text) {
-    const d = onlyDigits(text).slice(0, 11);
-    if (!d) return '';
-    if (d.length <= 2) return `(${d}`;
-    const rest = d.slice(2);
-    const split = d.length === 11 ? 5 : 4;
-    if (rest.length <= split) return `(${d.slice(0, 2)}) ${rest}`;
-    return `(${d.slice(0, 2)}) ${rest.slice(0, split)}-${rest.slice(split)}`;
-}
-
-function formatZip(text) {
-    const d = onlyDigits(text).slice(0, 8);
-    return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
-}
 
 // applyMask do ui.js só conta dígitos; o CNPJ também tem letras, então o cursor segue letras e dígitos
 function applyCnpjMask(input) {
@@ -116,17 +50,6 @@ const MASKS = {
     phone: { apply: (input) => applyMask(input, formatPhone), parse: (text) => onlyDigits(text) || null },
     zip: { apply: (input) => applyMask(input, formatZip), parse: (text) => onlyDigits(text) || null },
 };
-
-const sizeFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
-
-function formatSize(bytes) {
-    if (bytes < MB) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-    return `${sizeFormat.format(bytes / MB)} MB`;
-}
-
-function plural(count, one, many) {
-    return `${count} ${count === 1 ? one : many}`;
-}
 
 /* Campos do fornecedor e da ficha ------------------------------------------ */
 
@@ -331,12 +254,6 @@ function renderSelect(field) {
     select.replaceChildren(new Option(placeholder, ''), ...options);
     select.value = select.querySelector(`option[value="${CSS.escape(selected)}"]`) ? selected : '';
     select.disabled = false;
-}
-
-function resultTone(row) {
-    if (!row) return 'neutral';
-    if (row.id === APPROVED_RESULT_ID) return 'approved';
-    return normalize(row.name).includes('reprov') ? 'rejected' : 'restricted';
 }
 
 function renderResults() {
@@ -554,11 +471,6 @@ function removeDocument(doc) {
     const next = docs[Math.min(index, docs.length - 1)];
     next.el.querySelector('[data-doc-remove]').focus();
     toast(`Documento ${index + 1} removido.`);
-}
-
-function fileKind(file) {
-    const extension = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
-    return FILE_KINDS[extension] ?? null;
 }
 
 function fileError(file) {
@@ -959,6 +871,7 @@ function showAlert(message) {
 function showSuccess({ supplier, qualification, documents = [] }) {
     successEl.querySelector('[data-success-text]').textContent =
         `${supplier.corporateName} foi cadastrado com a ficha de qualificação e ${plural(documents.length, 'documento', 'documentos')}.`;
+    successEl.querySelector('[data-success-view]').href = url(`suppliers?destaque=${encodeURIComponent(supplier.id)}`);
 
     const createdAt = supplier.createdAt ? dateTimeFormat.format(new Date(supplier.createdAt)) : null;
     const items = [

@@ -14,9 +14,7 @@ import { initSettingsPage } from '../settings/settings-page.js';
 import { simpleNameSection, primaryCell, statusBadge, tag } from '../settings/sections.js';
 import { isAdmin } from '../shell.js';
 import { intFormat } from '../format.js';
-
-// Mesmo id fixo do SupplierQualificationService: só "Aprovado" dispensa a observação do resultado
-const APPROVED_RESULT_ID = 1;
+import { APPROVED_RESULT_ID } from './supplier-format.js';
 
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const plural = (n, one, many) => `${intFormat.format(n)} ${n === 1 ? one : many}`;
