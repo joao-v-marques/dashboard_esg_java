@@ -460,11 +460,7 @@
 
 /* ==========================================================================
    Processos Jurídicos › Configurações. Layout de css/settings.css; aqui só o
-   nome longo dos cadastros (status são frases) e a coluna "Em uso".
+   nome longo dos cadastros (status são frases). A coluna "Em uso" vem de components.css.
    ========================================================================== */
 
 .lawsuit-settings-table .cell-primary__title { max-width: 560px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
-
-.usage { font-size: var(--text-sm); font-weight: 600; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
-.usage--none { font-weight: 400; color: var(--color-text-faint); }
-.usage--idle { color: var(--color-text-faint); }
