@@ -194,7 +194,7 @@
                 </ul>
             </li>
             <!-- Fornecedores: só ADMINISTRATOR e EMPLOYEE_SUPPLIERS (fora da hierarquia, MANAGER não vê) -->
-            <li class="sidebar__group" th:with="inSuppliers=${active == 'suppliers-register'}" data-requires-role="ADMINISTRATOR EMPLOYEE_SUPPLIERS" hidden>
+            <li class="sidebar__group" th:with="inSuppliers=${active == 'suppliers-register' or active == 'suppliers-settings'}" data-requires-role="ADMINISTRATOR EMPLOYEE_SUPPLIERS" hidden>
                 <button class="sidebar__link sidebar__group-toggle" type="button" data-nav-group
                         aria-controls="nav-suppliers"
                         th:classappend="${inSuppliers} ? 'has-active'"
@@ -208,6 +208,11 @@
                         <a class="sidebar__sublink" th:href="@{/suppliers/register}"
                            th:classappend="${active == 'suppliers-register'} ? 'is-active'"
                            th:attr="aria-current=${active == 'suppliers-register'} ? 'page' : null">Cadastrar Fornecedor</a>
+                    </li>
+                    <li>
+                        <a class="sidebar__sublink" th:href="@{/suppliers/settings}"
+                           th:classappend="${active == 'suppliers-settings'} ? 'is-active'"
+                           th:attr="aria-current=${active == 'suppliers-settings'} ? 'page' : null">Configurações</a>
                     </li>
                 </ul>
             </li>

@@ -422,3 +422,27 @@
   .doc-toolbar__size { width: 100%; }
   .doc-meter { flex: 1; width: auto; }
 }
+
+/* ==========================================================================
+   Fornecedores › Configurações. Layout de css/settings.css; aqui só o código
+   do banco e a regra de observação de cada resultado da qualificação.
+   ========================================================================== */
+
+.bank-code {
+  display: inline-block;
+  min-width: 3.5ch;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface-subtle);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.table tr.is-inactive .bank-code { color: var(--color-text-faint); }
+
+.notes-rule { font-size: var(--text-sm); color: var(--color-text-muted); }
+.notes-rule--required { font-weight: 600; color: var(--color-warning); }
