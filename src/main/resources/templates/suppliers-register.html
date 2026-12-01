@@ -132,7 +132,7 @@
                             <span class="nip-section__step" aria-hidden="true">2</span>
                             <div>
                                 <h2 class="nip-section__title" id="secao-endereco">Endereço</h2>
-                                <p class="nip-section__description">Opcional. Preencha o que tiver em mãos.</p>
+                                <p class="nip-section__description">Opcional. Digite o CEP para preencher rua, bairro, cidade e UF.</p>
                             </div>
                         </header>
 
@@ -141,8 +141,10 @@
                                 <label class="field__label" for="supplier-zip">CEP</label>
                                 <div class="field__control">
                                     <input class="field__input field__input--plain nip-input--mono" id="supplier-zip" name="supplier.zipCode" type="text"
-                                           inputmode="numeric" maxlength="9" placeholder="00000-000" autocomplete="off" aria-describedby="supplier-zip-error">
+                                           inputmode="numeric" maxlength="9" placeholder="00000-000" autocomplete="off" aria-describedby="supplier-zip-status supplier-zip-error">
                                 </div>
+                                <!-- Resultado da busca do endereço pelo CEP (js/suppliers/cep-lookup.js) -->
+                                <p class="cep-status" id="supplier-zip-status" data-cep-status role="status" aria-live="polite" hidden></p>
                                 <p class="field__error" id="supplier-zip-error" data-field-error hidden></p>
                             </div>
 

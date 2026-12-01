@@ -21,6 +21,7 @@ import {
     APPROVED_RESULT_ID, UFS, MB, RESULT_HINTS, onlyDigits, cnpjChars, formatCnpj, isValidCnpj, formatPhone, formatZip,
     formatSize, plural, fileKind, resultTone,
 } from './supplier-format.js';
+import { setupCepLookup } from './cep-lookup.js';
 
 const ENDPOINT = 'api/suppliers/registration';
 const SUBMIT_LABEL = 'Cadastrar fornecedor';
@@ -168,6 +169,7 @@ addDocButton.addEventListener('click', () => addDocument());
 form.querySelector('[data-lookups-retry]').addEventListener('click', loadLookups);
 successEl.querySelector('[data-register-another]').addEventListener('click', startOver);
 setupDragAndDrop();
+const cepLookup = setupCepLookup(form);
 
 // Evita perder o que já foi digitado ao sair da página
 window.addEventListener('beforeunload', (event) => {
@@ -934,6 +936,7 @@ function resetForm() {
     clearFieldErrors(form);
     showAlert(null);
     ieBeforeExempt = '';
+    cepLookup.reset();
     ieInput.readOnly = false;
     ieInput.classList.remove('is-locked');
     syncResultNotes();

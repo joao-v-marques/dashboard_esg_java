@@ -35,6 +35,36 @@
   letter-spacing: 0.06em;
 }
 
+/* Endereço pelo CEP: aviso curto abaixo do campo e um realce nos campos preenchidos */
+.cep-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.cep-status::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.cep-status--loading::before {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--color-border-strong);
+  border-top-color: var(--color-brand);
+  background: none;
+  animation: spin 0.7s linear infinite;
+}
+.cep-status--ok { color: var(--color-brand-strong); }
+.cep-status--warning { color: var(--color-warning); }
+
+@keyframes cep-fill { from { background-color: var(--color-surface-tint); border-color: var(--color-brand); } }
+.field__input.is-autofilled { animation: cep-fill 1600ms var(--ease); }
+
 /* Aviso neutro dentro de um campo (sem categoria ativa) */
 .supplier-notice {
   display: flex;
