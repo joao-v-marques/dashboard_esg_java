@@ -1,0 +1,164 @@
+<!doctype html>
+<!--
+  Fornecedores › Controlar Fornecedores (ADMINISTRATOR e EMPLOYEE_SUPPLIERS —
+  protegido em SecurityConfig por /suppliers/**).
+  Indicadores, a faixa "Pedem atenção agora" (documentos vencidos ou vencendo
+  em até 7 dias), a lista filtrável e o dossiê de cada fornecedor (documentos,
+  dados e fichas de qualificação) ficam em js/suppliers/suppliers.js.
+-->
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: appHead('Controlar Fornecedores')}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/suppliers.css}">
+</head>
+
+<body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+<aside th:replace="~{fragments/layout :: sidebar('suppliers')}"></aside>
+<div class="sidebar-scrim" data-sidebar-scrim hidden></div>
+
+<main class="app-main" id="conteudo">
+    <div class="page page--full">
+
+        <header class="page-head page-head--split">
+            <div class="page-head__text">
+                <p class="page-head__eyebrow">Governança · Fornecedores</p>
+                <h1 class="page-head__title">Controlar Fornecedores</h1>
+                <p class="page-head__subtitle">Acompanhe os fornecedores qualificados, o resultado de cada ficha e a validade dos documentos que os qualificam.</p>
+            </div>
+            <a class="btn btn--primary page-head__action" th:href="@{/suppliers/register}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Cadastrar fornecedor</span>
+            </a>
+        </header>
+
+        <!-- Indicadores: refletem os filtros aplicados -->
+        <section class="kpis" aria-label="Indicadores dos fornecedores filtrados" data-kpis>
+            <article class="card kpi">
+                <span class="kpi__icon" data-kpi-icon="truck"></span>
+                <p class="kpi__label">Fornecedores</p>
+                <p class="kpi__value" data-kpi="total"><span class="skeleton skeleton--line" style="width: 48px"></span></p>
+                <p class="kpi__hint" data-kpi-hint="total"></p>
+            </article>
+            <article class="card kpi">
+                <span class="kpi__icon" data-kpi-icon="check"></span>
+                <p class="kpi__label">Aprovados</p>
+                <p class="kpi__value" data-kpi="approved"><span class="skeleton skeleton--line" style="width: 48px"></span></p>
+                <div class="meter" role="img" data-kpi-meter aria-label="Proporção de fornecedores aprovados">
+                    <span class="meter__fill" data-kpi-meter-fill></span>
+                </div>
+                <p class="kpi__hint" data-kpi-hint="approved"></p>
+            </article>
+            <article class="card kpi kpi--expired">
+                <span class="kpi__icon" data-kpi-icon="fileAlert"></span>
+                <p class="kpi__label">Documentos vencidos</p>
+                <p class="kpi__value" data-kpi="expired"><span class="skeleton skeleton--line" style="width: 48px"></span></p>
+                <p class="kpi__hint" data-kpi-hint="expired"></p>
+            </article>
+            <article class="card kpi kpi--expiring">
+                <span class="kpi__icon" data-kpi-icon="clock"></span>
+                <p class="kpi__label">Vencem em até 7 dias</p>
+                <p class="kpi__value" data-kpi="expiring"><span class="skeleton skeleton--line" style="width: 48px"></span></p>
+                <p class="kpi__hint" data-kpi-hint="expiring"></p>
+            </article>
+        </section>
+
+        <!-- Documentos que pedem atenção: vencidos e a vencer, de todos os fornecedores -->
+        <section class="card attention" aria-labelledby="attention-title" data-attention>
+            <header class="attention__head">
+                <div class="attention__heading">
+                    <h2 class="attention__title" id="attention-title">Pedem atenção agora</h2>
+                    <p class="attention__description" data-attention-description>Documentos vencidos ou que vencem nos próximos 7 dias.</p>
+                </div>
+                <button class="btn btn--secondary btn--sm" type="button" data-attention-more hidden></button>
+            </header>
+            <ol class="attention__list" data-attention-list aria-busy="true">
+                <li class="attention__item attention__item--skeleton"><span class="skeleton"></span></li>
+                <li class="attention__item attention__item--skeleton"><span class="skeleton"></span></li>
+            </ol>
+        </section>
+
+        <section class="card list-panel" aria-labelledby="suppliers-title">
+            <header class="list-panel__header">
+                <div>
+                    <h2 class="list-panel__title" id="suppliers-title">Fornecedores cadastrados</h2>
+                    <p class="list-panel__description">Busque por razão social, CNPJ ou contato e filtre por categoria, resultado, estado ou período da qualificação.</p>
+                </div>
+                <button class="btn btn--secondary btn--sm list-panel__filters-toggle" type="button"
+                        data-filters-toggle aria-expanded="false" aria-controls="suppliers-filters">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 3H2l8 9.5V19l4 2v-8.5Z"/></svg>
+                    <span data-filters-toggle-label>Filtros</span>
+                </button>
+            </header>
+
+            <form class="filters supplier-filters" id="suppliers-filters" data-filters role="search" aria-label="Filtrar fornecedores">
+                <div class="filters__field filters__field--search">
+                    <label class="filters__label" for="filter-search">Buscar</label>
+                    <div class="search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input type="search" id="filter-search" name="search" autocomplete="off" placeholder="Razão social, CNPJ, contato ou e-mail">
+                    </div>
+                </div>
+                <div class="filters__field">
+                    <label class="filters__label" for="filter-category">Fornecimento</label>
+                    <select class="filters__select field__input--select" id="filter-category" name="category">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="filters__field">
+                    <label class="filters__label" for="filter-result">Resultado</label>
+                    <select class="filters__select field__input--select" id="filter-result" name="result">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="filters__field">
+                    <label class="filters__label" for="filter-state">UF</label>
+                    <select class="filters__select field__input--select" id="filter-state" name="state">
+                        <option value="">Todas</option>
+                    </select>
+                </div>
+                <div class="filters__field">
+                    <label class="filters__label" for="filter-from">Qualificação de</label>
+                    <input class="filters__select" type="date" id="filter-from" name="from">
+                </div>
+                <div class="filters__field">
+                    <label class="filters__label" for="filter-to">até</label>
+                    <input class="filters__select" type="date" id="filter-to" name="to">
+                </div>
+                <div class="filters__actions">
+                    <button class="btn btn--secondary btn--sm" type="reset" data-filters-clear disabled>Limpar filtros</button>
+                </div>
+            </form>
+
+            <div class="list-panel__bar">
+                <p class="list-panel__count" data-results aria-live="polite"></p>
+                <div class="suppliers-scope segmented" role="group" aria-label="Situação dos documentos" data-scope>
+                    <button class="segmented__option" type="button" data-scope-value="" aria-pressed="true">Todos</button>
+                    <button class="segmented__option" type="button" data-scope-value="expired" aria-pressed="false">Vencidos</button>
+                    <button class="segmented__option" type="button" data-scope-value="expiring" aria-pressed="false">Vencendo</button>
+                    <button class="segmented__option" type="button" data-scope-value="ok" aria-pressed="false">Em dia</button>
+                    <button class="segmented__option" type="button" data-scope-value="none" aria-pressed="false">Sem documentos</button>
+                </div>
+            </div>
+
+            <div class="list-panel__table suppliers-table" data-table></div>
+
+            <nav class="pager" aria-label="Paginação dos fornecedores" data-pager hidden>
+                <button class="icon-btn" type="button" data-page="prev" aria-label="Página anterior">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <span class="pager__status" data-page-status></span>
+                <button class="icon-btn" type="button" data-page="next" aria-label="Próxima página">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+            </nav>
+        </section>
+
+    </div>
+</main>
+
+<script type="module" th:src="@{/js/suppliers/suppliers.js}"></script>
+</body>
+</html>

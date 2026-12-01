@@ -194,7 +194,7 @@
                 </ul>
             </li>
             <!-- Fornecedores: só ADMINISTRATOR e EMPLOYEE_SUPPLIERS (fora da hierarquia, MANAGER não vê) -->
-            <li class="sidebar__group" th:with="inSuppliers=${active == 'suppliers-register' or active == 'suppliers-settings'}" data-requires-role="ADMINISTRATOR EMPLOYEE_SUPPLIERS" hidden>
+            <li class="sidebar__group" th:with="inSuppliers=${active == 'suppliers' or active == 'suppliers-register' or active == 'suppliers-settings'}" data-requires-role="ADMINISTRATOR EMPLOYEE_SUPPLIERS" hidden>
                 <button class="sidebar__link sidebar__group-toggle" type="button" data-nav-group
                         aria-controls="nav-suppliers"
                         th:classappend="${inSuppliers} ? 'has-active'"
@@ -204,6 +204,11 @@
                     <svg class="sidebar__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </button>
                 <ul class="sidebar__sublist" id="nav-suppliers" th:attr="hidden=${inSuppliers} ? null : 'hidden'">
+                    <li>
+                        <a class="sidebar__sublink" th:href="@{/suppliers}"
+                           th:classappend="${active == 'suppliers'} ? 'is-active'"
+                           th:attr="aria-current=${active == 'suppliers'} ? 'page' : null">Controlar Fornecedores</a>
+                    </li>
                     <li>
                         <a class="sidebar__sublink" th:href="@{/suppliers/register}"
                            th:classappend="${active == 'suppliers-register'} ? 'is-active'"
