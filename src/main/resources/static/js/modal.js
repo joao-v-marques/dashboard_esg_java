@@ -485,6 +485,32 @@ export function confirmModal({
 }
 
 /**
+ * Uma seção do detalhe (cartão com pares rótulo/valor), no formato de `sections` do detailModal.
+ * Exportada para modais próprios que carregam os dados depois de abrir (openCustomModal).
+ */
+export function detailSection(section, emptyText = 'Não informado') {
+    const box = el('section', `detail-section${section.full ? ' detail-section--full' : ''}`);
+    if (section.title) box.append(el('h3', 'detail-section__title', section.title));
+    const list = el('dl', `detail-list${section.columns ? ` detail-list--${section.columns}` : ''}`);
+    section.items.forEach((item) => {
+        const row = el('div', item.full ? 'is-full' : '');
+        const dd = el('dd');
+        const empty = item.value === null || item.value === undefined || item.value === '';
+        if (empty) dd.textContent = emptyText;
+        else if (item.value instanceof Node) dd.append(item.value);
+        else dd.textContent = item.value;
+        dd.classList.toggle('is-empty', empty);
+        dd.classList.toggle('is-mono', Boolean(item.mono));
+        dd.classList.toggle('is-long', Boolean(item.long));
+        if (item.note && !empty) dd.append(el('span', 'detail-list__note', item.note));
+        row.append(el('dt', null, item.label), dd);
+        list.append(row);
+    });
+    box.append(list);
+    return box;
+}
+
+/**
  * sections: [{ title, full, columns, items: [{ label, value (texto ou nó), note, full, mono, long }] }]
  *   No modal xl as seções ficam em duas colunas; `full` ocupa a linha inteira e
  *   `columns` (2 a 4) define quantos pares rótulo/valor cabem lado a lado.
@@ -497,27 +523,7 @@ export function detailModal({
     const { form, body, footer } = shell;
     body.classList.add('modal__body--sections');
 
-    sections.forEach((section) => {
-        const box = el('section', `detail-section${section.full ? ' detail-section--full' : ''}`);
-        if (section.title) box.append(el('h3', 'detail-section__title', section.title));
-        const list = el('dl', `detail-list${section.columns ? ` detail-list--${section.columns}` : ''}`);
-        section.items.forEach((item) => {
-            const row = el('div', item.full ? 'is-full' : '');
-            const dd = el('dd');
-            const empty = item.value === null || item.value === undefined || item.value === '';
-            if (empty) dd.textContent = emptyText;
-            else if (item.value instanceof Node) dd.append(item.value);
-            else dd.textContent = item.value;
-            dd.classList.toggle('is-empty', empty);
-            dd.classList.toggle('is-mono', Boolean(item.mono));
-            dd.classList.toggle('is-long', Boolean(item.long));
-            if (item.note && !empty) dd.append(el('span', 'detail-list__note', item.note));
-            row.append(el('dt', null, item.label), dd);
-            list.append(row);
-        });
-        box.append(list);
-        body.append(box);
-    });
+    sections.forEach((section) => body.append(detailSection(section, emptyText)));
 
     const close = makeButton('Fechar', 'secondary');
     footer.append(close);
