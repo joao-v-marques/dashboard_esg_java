@@ -24,5 +24,8 @@ public class ViewConfig implements WebMvcConfigurer {
         registry.addViewController("/suppliers").setViewName("suppliers");
         registry.addViewController("/suppliers/register").setViewName("suppliers-register");
         registry.addViewController("/suppliers/settings").setViewName("suppliers-settings");
+        registry.addViewController("/energy").setViewName("energy");
+        registry.addViewController("/energy/register").setViewName("energy-register");
+        registry.addViewController("/energy/settings").setViewName("energy-settings");
     }
 }
