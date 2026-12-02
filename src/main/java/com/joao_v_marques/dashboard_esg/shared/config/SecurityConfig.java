@@ -84,7 +84,7 @@ public class SecurityConfig {
     static RoleHierarchy roleHierarchy() {
         return RoleHierarchyImpl.withDefaultRolePrefix()
                 .role(Role.ADMINISTRATOR).implies(Role.MANAGER)
-                .role(Role.MANAGER).implies(Role.EMPLOYEE_WASTES, Role.EMPLOYEE_LEGAL)
+                .role(Role.MANAGER).implies(Role.EMPLOYEE_WASTES, Role.EMPLOYEE_LEGAL, Role.EMPLOYEE_ENERGY)
                 .role(Role.EMPLOYEE_LEGAL).implies(Role.EMPLOYEE_ANS)
                 .build();
     }
