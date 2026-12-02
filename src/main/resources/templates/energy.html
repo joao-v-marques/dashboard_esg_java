@@ -1,0 +1,160 @@
+<!doctype html>
+<!--
+  Energia › Controlar Energia (EMPLOYEE_ENERGY e acima — protegido em
+  SecurityConfig por /energy/**).
+  Indicadores do ano (GET /api/energy-dashboard), a planilha de faturas (uma
+  linha por UC e competência, com filtros, ordenação e totais) e a grade de
+  geração das usinas (leituras do inversor por mês). Montado por
+  js/energy/energy.js; a edição da fatura reaproveita js/energy/bill-form.js.
+-->
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: appHead('Controlar Energia')}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/energy.css}">
+</head>
+
+<body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+<aside th:replace="~{fragments/layout :: sidebar('energy')}"></aside>
+<div class="sidebar-scrim" data-sidebar-scrim hidden></div>
+
+<main class="app-main" id="conteudo">
+    <div class="page page--full">
+
+        <header class="page-head page-head--split">
+            <div class="page-head__text">
+                <p class="page-head__eyebrow">Ambiental · Energia</p>
+                <h1 class="page-head__title">Controlar Energia</h1>
+                <p class="page-head__subtitle">Faturas de cada UC mês a mês, com leituras, consumo, créditos compensados e valores, e a geração das usinas.</p>
+            </div>
+            <a class="btn btn--primary page-head__action" th:href="@{/energy/register}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Registrar fatura</span>
+            </a>
+        </header>
+
+        <!-- Ano-base e visão: valem para os indicadores e para as duas abas -->
+        <div class="energy-toolbar">
+            <label class="energy-toolbar__year">
+                <span class="energy-toolbar__label">Ano-base</span>
+                <select class="filters__select field__input--select" data-year disabled>
+                    <option value="">Carregando...</option>
+                </select>
+            </label>
+            <div class="segmented energy-tabs" role="tablist" aria-label="Visão" data-tabs>
+                <button class="segmented__option" type="button" role="tab" id="tab-bills" aria-controls="panel-bills" aria-selected="true" aria-pressed="true" data-tab="bills">Faturas</button>
+                <button class="segmented__option" type="button" role="tab" id="tab-generation" aria-controls="panel-generation" aria-selected="false" aria-pressed="false" data-tab="generation">Geração das usinas</button>
+            </div>
+        </div>
+
+        <!-- Indicadores do ano-base -->
+        <section class="kpis" aria-label="Indicadores do ano" data-kpis>
+            <article class="card kpi">
+                <span class="kpi__icon" data-kpi-icon="plug"></span>
+                <p class="kpi__label">Consumo</p>
+                <p class="kpi__value" data-kpi="consumed"><span class="skeleton skeleton--line" style="width: 96px"></span></p>
+                <p class="kpi__hint" data-kpi-hint="consumed"></p>
+            </article>
+            <article class="card kpi kpi--generation">
+                <span class="kpi__icon" data-kpi-icon="sun"></span>
+                <p class="kpi__label">Geração das usinas</p>
+                <p class="kpi__value" data-kpi="generated"><span class="skeleton skeleton--line" style="width: 96px"></span></p>
+                <p class="kpi__hint" data-kpi-hint="generated"></p>
+            </article>
+            <article class="card kpi">
+                <span class="kpi__icon" data-kpi-icon="zap"></span>
+                <p class="kpi__label">Créditos compensados</p>
+                <p class="kpi__value" data-kpi="compensated"><span class="skeleton skeleton--line" style="width: 96px"></span></p>
+                <div class="meter" role="img" data-kpi-meter aria-label="Parte do consumo compensada com energia renovável">
+                    <span class="meter__fill" data-kpi-meter-fill></span>
+                </div>
+                <p class="kpi__hint" data-kpi-hint="compensated"></p>
+            </article>
+            <article class="card kpi">
+                <span class="kpi__icon" data-kpi-icon="receipt"></span>
+                <p class="kpi__label">Valor das faturas</p>
+                <p class="kpi__value" data-kpi="amount"><span class="skeleton skeleton--line" style="width: 96px"></span></p>
+                <p class="kpi__hint" data-kpi-hint="amount"></p>
+            </article>
+        </section>
+
+        <!-- Aba Faturas: a planilha ------------------------------------------- -->
+        <section class="card list-panel" id="panel-bills" role="tabpanel" aria-labelledby="tab-bills" data-panel="bills">
+            <header class="list-panel__header">
+                <div>
+                    <h2 class="list-panel__title" data-bills-title>Faturas</h2>
+                    <p class="list-panel__description">Uma linha por UC e competência. Clique no cabeçalho para ordenar; competência e UC ficam fixas ao rolar para os lados.</p>
+                </div>
+                <button class="btn btn--secondary btn--sm list-panel__filters-toggle" type="button"
+                        data-filters-toggle aria-expanded="false" aria-controls="energy-filters">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 3H2l8 9.5V19l4 2v-8.5Z"/></svg>
+                    <span data-filters-toggle-label>Filtros</span>
+                </button>
+            </header>
+
+            <form class="filters energy-filters" id="energy-filters" data-filters role="search" aria-label="Filtrar faturas">
+                <div class="filters__field filters__field--search">
+                    <label class="filters__label" for="filter-search">Buscar</label>
+                    <div class="search">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input type="search" id="filter-search" name="search" autocomplete="off" placeholder="UC, unidade ou mês (ex.: mar)">
+                    </div>
+                </div>
+                <div class="filters__field">
+                    <label class="filters__label" for="filter-unit">Unidade</label>
+                    <select class="filters__select field__input--select" id="filter-unit" name="unit">
+                        <option value="">Todas</option>
+                    </select>
+                </div>
+                <div class="filters__field">
+                    <label class="filters__label" for="filter-uc">UC</label>
+                    <select class="filters__select field__input--select" id="filter-uc" name="consumerUnit">
+                        <option value="">Todas</option>
+                    </select>
+                </div>
+                <div class="filters__field">
+                    <label class="filters__label" for="filter-pdf">PDF</label>
+                    <select class="filters__select field__input--select" id="filter-pdf" name="pdf">
+                        <option value="">Todas</option>
+                        <option value="with">Com PDF</option>
+                        <option value="without">Sem PDF</option>
+                    </select>
+                </div>
+                <div class="filters__actions">
+                    <button class="btn btn--secondary btn--sm" type="reset" data-filters-clear disabled>Limpar filtros</button>
+                </div>
+            </form>
+
+            <div class="list-panel__bar">
+                <p class="list-panel__count" data-results aria-live="polite"></p>
+            </div>
+
+            <div class="list-panel__table sheet" data-bills-table></div>
+        </section>
+
+        <!-- Aba Geração: usina x mês ------------------------------------------ -->
+        <section class="card list-panel" id="panel-generation" role="tabpanel" aria-labelledby="tab-generation" data-panel="generation" hidden>
+            <header class="list-panel__header">
+                <div>
+                    <h2 class="list-panel__title" data-generation-title>Geração das usinas</h2>
+                    <p class="list-panel__description">Geração bruta lida no inversor de cada usina, mês a mês. Clique num mês para lançar ou corrigir a leitura.</p>
+                </div>
+            </header>
+
+            <ul class="gen-legend" aria-label="Legenda">
+                <li><span class="gen-legend__swatch gen-legend__swatch--inverter" aria-hidden="true"></span>Leitura do inversor</li>
+                <li><span class="gen-legend__swatch gen-legend__swatch--bill" aria-hidden="true"></span>Sem leitura: injeção da fatura (única usina da UC no mês)</li>
+                <li><span class="gen-legend__swatch gen-legend__swatch--off" aria-hidden="true"></span>Antes da inauguração ou mês futuro</li>
+            </ul>
+
+            <div class="list-panel__table sheet" data-generation-table></div>
+        </section>
+
+    </div>
+</main>
+
+<script type="module" th:src="@{/js/energy/energy.js}"></script>
+</body>
+</html>
