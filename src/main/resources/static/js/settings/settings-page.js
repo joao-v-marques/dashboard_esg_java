@@ -302,7 +302,7 @@ export function initSettingsPage(SECTIONS, { pageTitle = 'Configurações', extr
             description: section.formDescription('edit', row, ctx) ?? section.displayName(row),
             iconName: 'edit',
             size: section.modalSize,
-            fields: section.formFields(ctx, 'edit'),
+            fields: section.formFields(ctx, 'edit', row),
             values: section.valuesFrom(row),
             submitLabel: 'Salvar alterações',
             onSubmit: (data) => api.put(`${section.endpoint}/${row.id}`, section.toPayload(data, 'edit')),
