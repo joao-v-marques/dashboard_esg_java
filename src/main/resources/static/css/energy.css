@@ -1,0 +1,322 @@
+/* ==========================================================================
+   energy.css — módulo de Energia. Só consome tokens.
+     1. Formulário da fatura (js/energy/bill-form.js): seções numeradas, a
+        régua do medidor, a grade de itens e o anexo. Serve ao Registrar
+        Fatura (casca de css/nips.css) e ao modal "Editar fatura".
+     2. Resumo do Registrar Fatura.
+     3. Controlar Energia: barra do ano/abas, a planilha (.table--sheet) e a
+        grade de geração.
+     4. Detalhe da fatura e Configurações (tags de categoria e rateio).
+   Fluxos de energia com cor fixa em todas as telas: consumo em azul, injeção
+   em âmbar (sol) e compensação em verde.
+   ========================================================================== */
+
+:root {
+  --energy-consumption: var(--color-chart-1);
+  --energy-injection: var(--color-chart-4);
+  --energy-compensation: var(--color-chart-3);
+  --energy-consumption-bg: color-mix(in srgb, var(--color-chart-1) 10%, var(--color-surface));
+  --energy-injection-bg: color-mix(in srgb, var(--color-chart-4) 12%, var(--color-surface));
+  --energy-compensation-bg: color-mix(in srgb, var(--color-chart-3) 11%, var(--color-surface));
+}
+
+/* ==========================================================================
+   1. Formulário da fatura
+   ========================================================================== */
+
+.bill-form { display: grid; container: bill-form / inline-size; }
+
+.bill-loading { display: grid; gap: var(--space-4); padding: var(--space-8); }
+.bill-loading .skeleton { height: 56px; border-radius: var(--radius-md); }
+.bill-loading .skeleton:first-child { width: 60%; height: 20px; }
+
+.bill-section {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-8);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.bill-section__head { display: flex; align-items: flex-start; gap: var(--space-4); }
+.bill-section__heading { flex: 1; min-width: 0; }
+.bill-section__step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-surface-tint);
+  color: var(--color-brand-strong);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  box-shadow: 0 0 0 4px var(--color-surface-subtle);
+}
+.bill-section__title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.bill-section__description { margin-top: 2px; max-width: 72ch; font-size: var(--text-sm); color: var(--color-text-muted); }
+.bill-section__action { flex: none; }
+.bill-section__action svg { width: 15px; height: 15px; }
+
+/* Conteúdo alinhado ao título, à direita do número */
+.bill-section > :not(.bill-section__head) { margin-left: 48px; }
+
+.bill-input--num { font-variant-numeric: tabular-nums; }
+.field.is-suggested .field__input { border-style: dashed; background-color: var(--color-surface-subtle); }
+
+/* Contexto da UC escolhida */
+.bill-context {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+.bill-context strong { color: var(--color-text); font-weight: 600; }
+.bill-context__icon { flex: none; margin-top: 2px; color: var(--color-brand-strong); }
+.bill-context__icon svg { display: block; width: 16px; height: 16px; }
+
+/* Régua do medidor --------------------------------------------------------- */
+.meter-rows { display: grid; gap: var(--space-3); }
+
+.meter-row {
+  --tone: var(--energy-consumption);
+  --tone-bg: var(--energy-consumption-bg);
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) minmax(220px, 0.9fr);
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border-subtle);
+  border-left: 4px solid var(--tone);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.meter-row[hidden] { display: none; }
+.meter-row--injection { --tone: var(--energy-injection); --tone-bg: var(--energy-injection-bg); }
+
+.meter-row__label { display: grid; gap: 2px; }
+.meter-row__title { font-weight: 700; color: var(--color-text); }
+.meter-row__hint { font-size: var(--text-xs); color: var(--color-text-muted); }
+
+.meter-row__inputs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: var(--space-2); }
+.meter-row__arrow { margin-top: 36px; color: var(--color-text-faint); }
+.meter-row__arrow svg { display: block; width: 18px; height: 18px; }
+
+.meter-row__side { display: grid; gap: var(--space-2); justify-items: end; }
+.meter-row__override { grid-column: 2 / -1; max-width: 280px; justify-self: end; width: 100%; }
+
+/* Resultado ao vivo: a conta em cima, o kWh grande embaixo */
+.meter-result {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--tone-bg);
+  text-align: right;
+}
+.meter-result__formula { font-size: var(--text-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.meter-result__value { display: flex; align-items: baseline; gap: 4px; }
+.meter-result__number {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+.meter-result__unit { font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); }
+.meter-result.is-empty .meter-result__number { color: var(--color-text-faint); }
+.meter-result.is-invalid { background: var(--color-danger-bg); }
+.meter-result.is-invalid .meter-result__formula { color: var(--color-danger); font-weight: 600; }
+.meter-result.is-overridden { box-shadow: inset 0 0 0 1px var(--color-warning-border); }
+.meter-result.is-overridden .meter-result__formula { color: var(--color-warning); }
+
+.meter-override { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); font-weight: 600; color: var(--color-text-muted); cursor: pointer; }
+.meter-override input { width: 15px; height: 15px; accent-color: var(--color-brand-strong); }
+
+.meter-note {
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.meter-note[hidden] { display: none; }
+
+/* Itens ------------------------------------------------------------------- */
+.bill-items {
+  --item-columns: 24px minmax(150px, 1.3fr) minmax(130px, 1.1fr) minmax(120px, 1.2fr) minmax(90px, 0.75fr) minmax(100px, 0.85fr) minmax(120px, 0.95fr) 36px;
+  display: grid;
+  gap: var(--space-2);
+}
+.bill-items__header,
+.bill-item {
+  display: grid;
+  grid-template-columns: var(--item-columns);
+  align-items: start;
+  gap: var(--space-2);
+}
+.bill-items__header {
+  padding: 0 var(--space-2);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.bill-items__header > span:nth-child(n + 5):nth-child(-n + 7) { text-align: right; }
+.bill-items__list { display: grid; gap: var(--space-2); }
+
+.bill-item {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--duration) var(--ease);
+}
+.bill-item:hover,
+.bill-item:focus-within { background: var(--color-surface-subtle); }
+.bill-item .field { gap: 4px; min-width: 0; }
+.bill-item .field__input { min-height: 38px; }
+.bill-item .bill-input--num { text-align: right; }
+.bill-item .field.is-off .field__input { opacity: 0.55; }
+.bill-item__number {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.bill-item__remove { margin-top: 2px; }
+/* Rótulos só para leitor de tela enquanto há o cabeçalho de colunas */
+.bill-item__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.bill-items > .field__error { padding: 0 var(--space-2); }
+.bill-items__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2) 0;
+  border-top: 1px dashed var(--color-border);
+}
+.bill-items__footer .btn svg { width: 15px; height: 15px; }
+.bill-items__total { font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.bill-items__total strong { color: var(--color-text); }
+
+/* Total e anexo ----------------------------------------------------------- */
+.bill-total-check { font-size: var(--text-xs); font-weight: 600; }
+.bill-total-check.is-ok { color: var(--color-brand-strong); }
+.bill-total-check.is-off { color: var(--color-warning); }
+
+.bill-file { display: grid; gap: var(--space-2); align-content: start; }
+.bill-file__drop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration) var(--ease), background-color var(--duration) var(--ease);
+}
+.bill-file__drop:hover,
+.bill-file__drop.is-over { border-color: var(--color-brand); background: var(--color-surface-tint); }
+.bill-file__drop[hidden] { display: none; }
+.bill-file.is-invalid .bill-file__drop,
+.bill-file.is-invalid .bill-file__chip { border-color: var(--color-danger); }
+.bill-file__icon svg,
+.bill-file__type svg { display: block; width: 22px; height: 22px; color: var(--color-brand-strong); }
+.bill-file__text { display: grid; gap: 2px; }
+.bill-file__title { font-size: var(--text-sm); font-weight: 600; color: var(--color-text); }
+.bill-file__hint { font-size: var(--text-xs); color: var(--color-text-muted); }
+.bill-file__chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.bill-file__chip[hidden] { display: none; }
+.bill-file__meta { display: grid; flex: 1; min-width: 0; }
+.bill-file__name { overflow: hidden; font-size: var(--text-sm); font-weight: 600; color: var(--color-text); text-overflow: ellipsis; white-space: nowrap; }
+.bill-file__size { font-size: var(--text-xs); color: var(--color-text-muted); }
+.bill-file__current { display: flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--color-text-muted); }
+.bill-file__current[hidden] { display: none; }
+.bill-file__current svg { width: 14px; height: 14px; }
+.bill-file__current a { overflow: hidden; color: var(--color-brand-strong); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Formulário estreito (modal em tablet, registro com o resumo ao lado) ----- */
+@container bill-form (max-width: 860px) {
+  .meter-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .meter-row__label { grid-column: 1 / -1; }
+  .meter-row__inputs { grid-column: 1 / -1; }
+  .meter-row__side { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .meter-row__override { grid-column: 1 / -1; justify-self: stretch; max-width: none; }
+
+  /* Itens viram fichas de duas linhas, com rótulo em cada campo */
+  .bill-items__header { display: none; }
+  .bill-item {
+    grid-template-columns: 24px repeat(3, minmax(0, 1fr)) 36px;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+  }
+  .bill-item .bill-item__label { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+  .bill-item__number { grid-row: 1 / span 2; height: 100%; align-items: start; padding-top: 30px; }
+  .bill-item > .field { grid-column: span 1; }
+  .bill-item > [data-field$=".itemTypeId"] { grid-column: 2; }
+  .bill-item > [data-field$=".generationPlantId"] { grid-column: 3; }
+  .bill-item > [data-field$=".description"] { grid-column: 4; }
+  .bill-item__remove { grid-column: 5; grid-row: 1; margin-top: 26px; }
+  .bill-item > [data-field$=".kwh"] { grid-column: 2; grid-row: 2; }
+  .bill-item > [data-field$=".unitPrice"] { grid-column: 3; grid-row: 2; }
+  .bill-item > [data-field$=".amount"] { grid-column: 4; grid-row: 2; }
+}
+
+@container bill-form (max-width: 560px) {
+  .bill-section > :not(.bill-section__head) { margin-left: 0; }
+  .bill-section__head { flex-wrap: wrap; }
+  .bill-section__action { width: 100%; }
+  .meter-row { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
+  .meter-row__inputs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .meter-row__arrow { display: none; }
+
+  .bill-item { grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) 36px; }
+  .bill-item__number { grid-row: 1 / span 4; }
+  .bill-item > [data-field$=".itemTypeId"] { grid-column: 2 / 4; grid-row: 1; }
+  .bill-item__remove { grid-column: 4; grid-row: 1; }
+  .bill-item > [data-field$=".generationPlantId"] { grid-column: 2 / 4; grid-row: 2; }
+  .bill-item > [data-field$=".description"] { grid-column: 2 / 4; grid-row: 3; }
+  .bill-item > [data-field$=".kwh"] { grid-column: 2; grid-row: 4; }
+  .bill-item > [data-field$=".unitPrice"] { grid-column: 3; grid-row: 4; }
+  .bill-item > [data-field$=".amount"] { grid-column: 2 / 4; grid-row: 5; }
+}
+
+@media (max-width: 640px) {
+  .bill-section { gap: var(--space-4); padding: var(--space-6) var(--space-5); }
+  .bill-section__title { font-size: var(--text-lg); }
+  .bill-loading { padding: var(--space-5); }
+}
+
+/* No modal de edição, menos respiro: o modal já tem o próprio padding */
+.modal .bill-form { margin: 0 calc(var(--space-2) * -1); }
+.modal .bill-section { padding: var(--space-5) var(--space-2); }
+.modal .bill-section:last-child { border-bottom: 0; }
+
