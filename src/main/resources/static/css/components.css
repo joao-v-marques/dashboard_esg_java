@@ -451,7 +451,8 @@ html.is-modal-open { overflow: hidden; scrollbar-gutter: stable; }
 /* Modal de detalhes: seções em cartões com pares rótulo/valor ------------- */
 .modal__body--sections { gap: var(--space-4); }
 .modal--xl .modal__body--sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.detail-section--full { grid-column: 1 / -1; }
+.detail-section--full,
+.modal__body--sections > .alert { grid-column: 1 / -1; }
 
 .detail-section {
   display: grid;
