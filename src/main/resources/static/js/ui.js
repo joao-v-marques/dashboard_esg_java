@@ -62,14 +62,16 @@ export function clearErrorOnInput(scope) {
 
 // Aplica uma máscara de dígitos (CPF, número da NIP...) mantendo o cursor depois do mesmo dígito
 // A vírgula conta junto com os dígitos para o cursor não pular para antes dela nas máscaras de moeda
-export function applyMask(input, format) {
+// `significant` muda o que conta para o cursor (ex.: /[\d,-]/ nos valores com sinal); o padrão
+// não inclui o "-" porque CPF, CEP e nº de processo o usam como separador
+export function applyMask(input, format, significant = /[\d,]/) {
     const caret = input.selectionStart ?? input.value.length;
-    const significantBefore = input.value.slice(0, caret).replace(/[^\d,]/g, '').length;
+    const significantBefore = [...input.value.slice(0, caret)].filter((char) => significant.test(char)).length;
     input.value = format(input.value);
 
     let position = 0;
     for (let seen = 0; position < input.value.length && seen < significantBefore; position++) {
-        if (/[\d,]/.test(input.value[position])) seen++;
+        if (significant.test(input.value[position])) seen++;
     }
     input.setSelectionRange(position, position);
 }

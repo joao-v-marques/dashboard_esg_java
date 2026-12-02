@@ -206,7 +206,7 @@ function buildField(field, value) {
         input.value = field.mask && hasValue ? field.mask.format(value) : (value ?? '');
         if (field.mask) {
             input.inputMode = field.mask.inputMode ?? 'numeric';
-            input.addEventListener('input', () => applyMask(input, field.mask.format));
+            input.addEventListener('input', () => applyMask(input, field.mask.format, field.mask.significant));
             // Acabamento opcional ao sair do campo (ex.: completar os centavos)
             if (field.mask.finalize) {
                 input.addEventListener('blur', () => { input.value = field.mask.finalize(input.value); });
