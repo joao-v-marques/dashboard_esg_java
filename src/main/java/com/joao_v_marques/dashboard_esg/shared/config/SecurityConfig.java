@@ -67,6 +67,9 @@ public class SecurityConfig {
                         // hasAnyRole e não a hierarquia: MANAGER fica de fora. Bancos continuam compartilhados (regra acima)
                         .requestMatchers("/suppliers/**", "/api/suppliers/**", "/api/supplier-qualifications/**", "/api/supply-categories/**", "/api/qualification-results/**").hasAnyRole(Role.ADMINISTRATOR, Role.EMPLOYEE_SUPPLIERS)
 
+                        // Módulo de energia (telas, fontes, tipos de item, UCs, usinas e rateio de créditos, faturas, geração bruta e dashboard): EMPLOYEE_ENERGY e acima (MANAGER, ADMINISTRATOR)
+                        .requestMatchers("/energy/**", "/api/energy-source-types/**", "/api/energy-bill-item-types/**", "/api/energy-consumer-units/**", "/api/energy-generation-plants/**", "/api/energy-bills/**", "/api/energy-generation-records/**", "/api/energy-dashboard/**").hasRole(Role.EMPLOYEE_ENERGY)
+
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.disable())
