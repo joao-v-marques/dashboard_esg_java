@@ -1,0 +1,159 @@
+<!doctype html>
+<!--
+  Energia › Registrar Fatura (EMPLOYEE_ENERGY e acima — protegido em
+  SecurityConfig por /energy/**).
+  Fatura, itens e PDF em um único envio (POST /api/energy-bills, multipart).
+  As seções do formulário são montadas por js/energy/bill-form.js, o mesmo
+  formulário do modal "Editar fatura" do Controlar Energia; a casca (layout,
+  resumo ao vivo, barra de ações e confirmação) segue o Registrar NIP
+  (css/nips.css) e o resto fica em css/energy.css.
+-->
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: appHead('Registrar Fatura')}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/nips.css}">
+    <link rel="stylesheet" th:href="@{/css/energy.css}">
+</head>
+
+<body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+<header th:replace="~{fragments/layout :: topbar}"></header>
+<aside th:replace="~{fragments/layout :: sidebar('energy-register')}"></aside>
+<div class="sidebar-scrim" data-sidebar-scrim hidden></div>
+
+<main class="app-main" id="conteudo">
+    <div class="page page--full">
+
+        <header class="page-head">
+            <p class="page-head__eyebrow">Ambiental · Energia</p>
+            <h1 class="page-head__title">Registrar Fatura</h1>
+            <p class="page-head__subtitle">Lance a fatura de um mês: leituras do medidor, itens cobrados e compensados, o total e o PDF. Tudo é salvo de uma vez.</p>
+        </header>
+
+        <div class="nip-layout" data-layout>
+            <section class="card nip-card" aria-label="Formulário da fatura">
+                <form class="nip-form" data-bill-form novalidate>
+
+                    <div class="alert nip-form__alert" role="alert" data-form-alert hidden>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                        <span></span>
+                    </div>
+
+                    <!-- Carregando UCs, usinas e tipos de item -->
+                    <div class="bill-loading" data-lookups-loading aria-busy="true">
+                        <span class="skeleton"></span>
+                        <span class="skeleton"></span>
+                        <span class="skeleton"></span>
+                    </div>
+
+                    <!-- Falha ao carregar as opções: o envio fica bloqueado até recarregar -->
+                    <div class="empty empty--error" data-lookups-error hidden>
+                        <span class="empty__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></span>
+                        <p class="empty__title">Não foi possível carregar as opções</p>
+                        <p class="empty__text" data-lookups-error-text></p>
+                        <button class="btn btn--secondary btn--sm" type="button" data-lookups-retry>Tentar novamente</button>
+                    </div>
+
+                    <!-- Sem UC ou tipo de item ativo não há o que lançar -->
+                    <div class="empty" data-lookups-empty hidden>
+                        <span class="empty__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5M9 8V2M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></span>
+                        <p class="empty__title" data-lookups-empty-title></p>
+                        <p class="empty__text" data-lookups-empty-text></p>
+                        <a class="btn btn--secondary btn--sm" th:href="@{/energy/settings}">Abrir Configurações</a>
+                    </div>
+
+                    <div data-bill-fields></div>
+
+                    <!-- Ações: barra fixa no rodapé do card enquanto o formulário rola -->
+                    <footer class="nip-form__actions">
+                        <p class="nip-form__progress" data-progress-compact aria-hidden="true"></p>
+                        <p class="nip-form__hint"><span class="field__required" aria-hidden="true">*</span> Campos obrigatórios</p>
+                        <div class="nip-form__buttons">
+                            <button class="btn btn--secondary" type="button" data-clear>Limpar</button>
+                            <button class="btn btn--primary" type="submit" data-submit disabled>
+                                <span class="btn__spinner" aria-hidden="true" hidden></span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-submit-icon><path d="M20 6 9 17l-5-5"/></svg>
+                                <span data-submit-label>Registrar fatura</span>
+                            </button>
+                        </div>
+                    </footer>
+                </form>
+            </section>
+
+            <!-- Resumo ao vivo (só em telas largas) -->
+            <aside class="nip-aside" aria-label="Resumo da fatura">
+                <section class="card nip-summary">
+                    <header class="nip-summary__head">
+                        <h2 class="nip-summary__title">Resumo</h2>
+                        <span class="nip-summary__count" data-progress-text></span>
+                    </header>
+                    <div class="nip-meter" role="progressbar" aria-label="Campos obrigatórios preenchidos"
+                         aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" data-progress-bar>
+                        <span class="nip-meter__fill" data-progress-fill></span>
+                    </div>
+
+                    <div class="nip-summary__hero bill-hero">
+                        <p class="nip-summary__label">Competência</p>
+                        <p class="nip-summary__number" data-summary="month"></p>
+                        <p class="bill-hero__unit" data-summary="unit"></p>
+                    </div>
+
+                    <dl class="bill-flows">
+                        <div class="bill-flows__item bill-flows__item--consumption">
+                            <dt>Consumo</dt>
+                            <dd data-summary="consumedKwh"></dd>
+                        </div>
+                        <div class="bill-flows__item bill-flows__item--injection">
+                            <dt>Injeção</dt>
+                            <dd data-summary="injectedKwh"></dd>
+                        </div>
+                        <div class="bill-flows__item bill-flows__item--compensation">
+                            <dt>Compensado</dt>
+                            <dd data-summary="compensatedKwh"></dd>
+                        </div>
+                    </dl>
+
+                    <dl class="nip-summary__list">
+                        <div><dt>Vencimento</dt><dd data-summary="dueDate"></dd></div>
+                        <div><dt>Itens</dt><dd data-summary="items"></dd></div>
+                        <div><dt>Total da fatura</dt><dd data-summary="totalAmount"></dd></div>
+                        <div><dt>PDF</dt><dd data-summary="file"></dd></div>
+                    </dl>
+                </section>
+
+                <section class="nip-tips" aria-labelledby="dicas-title">
+                    <h2 class="nip-tips__title" id="dicas-title">Antes de registrar</h2>
+                    <ul class="nip-tips__list">
+                        <li>Uma fatura por UC e competência.</li>
+                        <li>A leitura anterior e a constante vêm da última fatura e da UC; confira com a fatura em mãos.</li>
+                        <li>Leituras de injeção só existem quando a UC tem usina em operação no mês.</li>
+                        <li>Compensação de créditos: usina de origem, kWh e valor negativo.</li>
+                    </ul>
+                </section>
+            </aside>
+        </div>
+
+        <!-- Confirmação após registrar -->
+        <section class="card nip-success" data-success hidden aria-labelledby="sucesso-title">
+            <span class="nip-success__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <h2 class="nip-success__title" id="sucesso-title" tabindex="-1">Fatura registrada</h2>
+            <p class="nip-success__text" data-success-text></p>
+
+            <dl class="nip-success__list" data-success-list></dl>
+
+            <div class="nip-success__actions">
+                <a class="btn btn--secondary" th:href="@{/energy}" data-success-view>Ver em Controlar Energia</a>
+                <button class="btn btn--primary" type="button" data-register-another>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>Registrar outra fatura</span>
+                </button>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<script type="module" th:src="@{/js/energy/register.js}"></script>
+</body>
+</html>
