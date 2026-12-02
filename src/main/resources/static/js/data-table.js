@@ -8,6 +8,8 @@
      empty: { title, text }, errorText, onRetry,
      sort: { key, dir: 'asc' | 'desc' }, onSort(key),   // opcionais: cabeçalhos com sortKey viram botões
      stack: true,                                       // opcional: no celular cada linha vira um card
+     footer: (column, index) -> string | Node | null,   // opcional: linha de totais (<tfoot>), uma célula por coluna
+     className: 'table--sheet',                         // opcional: classe extra da <table>
    })
    Strings retornadas por render entram via textContent (seguro para dados da API).
    ========================================================================== */
@@ -48,7 +50,7 @@ function actionButton(action) {
 }
 
 export function renderTable(container, options) {
-    const { state, columns, rows = [], rowClass, actions, empty, errorText, onRetry, sort, onSort, stack } = options;
+    const { state, columns, rows = [], rowClass, actions, empty, errorText, onRetry, sort, onSort, stack, footer, className } = options;
     container.replaceChildren();
 
     if (state === 'error') {
@@ -70,7 +72,7 @@ export function renderTable(container, options) {
     }
 
     const wrap = el('div', 'table-wrap');
-    const table = el('table', `table${stack ? ' table--stack' : ''}`);
+    const table = el('table', `table${stack ? ' table--stack' : ''}${className ? ` ${className}` : ''}`);
     const thead = el('thead');
     const headRow = el('tr');
     columns.forEach((column) => {
@@ -137,6 +139,23 @@ export function renderTable(container, options) {
     }
 
     table.append(thead, tbody);
+
+    if (footer && state === 'ready' && rows.length) {
+        const tfoot = el('tfoot');
+        const tr = el('tr');
+        columns.forEach((column, index) => {
+            const td = el('td', column.className);
+            td.dataset.label = column.label;
+            const content = footer(column, index);
+            if (content instanceof Node) td.append(content);
+            else if (content !== null && content !== undefined) td.textContent = content;
+            tr.append(td);
+        });
+        if (actions) tr.append(el('td', 'col-actions'));
+        tfoot.append(tr);
+        table.append(tfoot);
+    }
+
     wrap.append(table);
     container.append(wrap);
     container.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
