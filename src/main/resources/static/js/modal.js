@@ -116,11 +116,15 @@ function unlockScroll() {
 }
 
 /**
- * Abre o dialog e controla fechamento. `run` recebe a função `finish(result)`.
+ * Abre o dialog e controla fechamento. `run` recebe `finish(result)`, `setBusy`,
+ * `dismiss()` (fecha como o X/Esc/backdrop) e `setCloseGuard(fn)`: com o guard,
+ * esses fechamentos só acontecem se `await fn()` for verdadeiro (ex.: descartar alterações?).
  */
 function present(shell, run) {
     const { dialog, closeButton } = shell;
     let busy = false;
+    let closeGuard = null;
+    let guarding = false;
 
     return new Promise((resolve) => {
         const finish = (result) => {
@@ -130,17 +134,25 @@ function present(shell, run) {
             resolve(result);
         };
 
-        closeButton.addEventListener('click', () => { if (!busy) finish(false); });
+        const dismiss = async () => {
+            if (busy || guarding) return;
+            guarding = true;
+            const close = closeGuard ? await closeGuard() : true;
+            guarding = false;
+            if (close) finish(false);
+        };
+
+        closeButton.addEventListener('click', dismiss);
 
         // Esc: bloqueado enquanto uma requisição está em andamento
         dialog.addEventListener('cancel', (event) => {
             event.preventDefault();
-            if (!busy) finish(false);
+            dismiss();
         });
 
         // Clique no backdrop (o alvo é o próprio <dialog>)
         dialog.addEventListener('mousedown', (event) => {
-            if (event.target === dialog && !busy) finish(false);
+            if (event.target === dialog) dismiss();
         });
 
         document.body.append(dialog);
@@ -149,6 +161,8 @@ function present(shell, run) {
 
         run({
             finish,
+            dismiss,
+            setCloseGuard: (guard) => { closeGuard = guard; },
             setBusy: (value) => { busy = value; },
         });
     });
