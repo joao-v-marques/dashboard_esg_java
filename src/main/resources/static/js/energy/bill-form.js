@@ -427,8 +427,8 @@ export function mountBillForm(container, { lookups, bill = null, onChange = () =
         refs.drop.type = 'button';
         const dropText = el('span', 'bill-file__text');
         dropText.append(
-            el('span', 'bill-file__title', 'Arraste o PDF aqui ou escolha no computador'),
-            el('span', 'bill-file__hint', editing ? 'Um novo PDF substitui o atual. Até 8 MB.' : 'Só PDF, até 8 MB.'),
+            el('span', 'bill-file__title', 'Arraste o PDF aqui ou clique para escolher'),
+            el('span', 'bill-file__hint', editing ? 'Substitui o atual, até 8 MB' : 'Só PDF, até 8 MB'),
         );
         refs.drop.append(icon('upload', 'bill-file__icon'), dropText);
         refs.drop.addEventListener('click', () => refs.fileInput.click());
@@ -472,7 +472,8 @@ export function mountBillForm(container, { lookups, bill = null, onChange = () =
         error.dataset.fieldError = '';
         error.hidden = true;
 
-        wrapper.append(label, refs.currentFile, refs.fileInput, refs.drop, refs.fileChip, error);
+        // O controle fica logo abaixo do rótulo, na mesma linha do campo de total; o anexo atual vai embaixo
+        wrapper.append(label, refs.fileInput, refs.drop, refs.fileChip, refs.currentFile, error);
         return wrapper;
     }
 

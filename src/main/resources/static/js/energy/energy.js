@@ -329,10 +329,16 @@ function numberCell(value, { money = false, muted = false } = {}) {
         money ? formatMoney(number) : formatKwh(number));
 }
 
-function readingCell(previous, current) {
-    if (toNumber(current) === null) return el('span', 'sheet__empty', '–');
-    const cell = el('span', 'sheet__reading');
-    cell.append(el('span', null, formatKwh(previous)), el('span', 'sheet__reading-arrow', '→'), el('span', null, formatKwh(current)));
+// kWh do fluxo com as leituras que o geraram logo abaixo (anterior → atual), como na régua do formulário
+function flowCell(value, previous, current) {
+    const cell = el('span', 'sheet__flow');
+    cell.append(numberCell(value));
+    if (toNumber(current) !== null) {
+        const reading = el('span', 'sheet__reading');
+        reading.title = 'Leitura anterior → leitura atual';
+        reading.append(el('span', null, formatKwh(previous)), el('span', 'sheet__reading-arrow', '→'), el('span', null, formatKwh(current)));
+        cell.append(reading);
+    }
     return cell;
 }
 
@@ -347,10 +353,14 @@ function billColumns() {
                 return cell;
             },
         },
-        { label: 'Leituras de consumo', className: 'col-num col-reading', render: (bill) => readingCell(bill.consumptionPreviousReading, bill.consumptionCurrentReading) },
-        { label: 'Consumo (kWh)', sortKey: 'consumed', className: 'col-num col-strong', render: (bill) => numberCell(bill.consumedKwh) },
-        { label: 'Leituras de injeção', className: 'col-num col-reading', render: (bill) => readingCell(bill.injectionPreviousReading, bill.injectionCurrentReading) },
-        { label: 'Injetado (kWh)', sortKey: 'injected', className: 'col-num', render: (bill) => numberCell(bill.injectedKwh) },
+        {
+            label: 'Consumo (kWh)', sortKey: 'consumed', className: 'col-num col-strong col-flow',
+            render: (bill) => flowCell(bill.consumedKwh, bill.consumptionPreviousReading, bill.consumptionCurrentReading),
+        },
+        {
+            label: 'Injetado (kWh)', sortKey: 'injected', className: 'col-num col-flow',
+            render: (bill) => flowCell(bill.injectedKwh, bill.injectionPreviousReading, bill.injectionCurrentReading),
+        },
         { label: 'Compensado (kWh)', sortKey: 'compensated', className: 'col-num', render: (bill) => numberCell(bill.compensatedKwh) },
         { label: 'Saldo (kWh)', sortKey: 'balance', className: 'col-num', render: (bill) => numberCell(bill.creditBalanceKwh, { muted: true }) },
         { label: 'Vencimento', sortKey: 'due', className: 'col-nowrap', render: (bill) => (bill.dueDate ? formatDay(bill.dueDate) : '–') },
