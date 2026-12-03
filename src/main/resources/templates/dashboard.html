@@ -10,6 +10,9 @@
   GET /api/nips, /api/nip-status e /api/nip-natures.
   Processos Jurídicos: js/dashboard/lawsuits.js, agregado no cliente a partir de
   GET /api/lawsuits e /api/loss-probabilities.
+  Fornecedores: js/dashboard/suppliers.js, agregado no cliente a partir de
+  GET /api/suppliers, /api/supplier-qualifications, /api/supplier-qualifications/documents,
+  /api/supply-categories e /api/qualification-results.
   Cada aba (e os filtros dela) só aparece para quem tem a role do tema.
 -->
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
@@ -56,6 +59,12 @@
                             data-requires-role="EMPLOYEE_LEGAL" hidden>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1ZM2 16l3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
                         Processos Jurídicos
+                    </button>
+                    <button class="theme-tabs__tab" type="button" role="tab" id="tab-fornecedores" data-tab="fornecedores"
+                            aria-controls="painel-fornecedores" aria-selected="false" tabindex="-1"
+                            data-requires-role="ADMINISTRATOR EMPLOYEE_SUPPLIERS" hidden>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                        Fornecedores
                     </button>
                 </div>
             </div>
@@ -119,6 +128,16 @@
                     <span class="visually-hidden">Justiça</span>
                     <select class="filters__select field__input--select" name="segment" data-lawsuit-segment>
                         <option value="">Todas as justiças</option>
+                    </select>
+                </label>
+            </form>
+
+            <!-- Fornecedores: retrato atual (sem período); a categoria recorta todos os indicadores -->
+            <form class="dash-filters" data-supplier-filters aria-label="Filtros de Fornecedores" hidden>
+                <label class="dash-filters__category">
+                    <span class="visually-hidden">Categoria de fornecimento</span>
+                    <select class="filters__select field__input--select" name="category" data-supplier-category>
+                        <option value="">Todas as categorias</option>
                     </select>
                 </label>
             </form>
@@ -303,6 +322,59 @@
                         </div>
                     </header>
                     <div class="dash-card__body" data-lawsuit-top></div>
+                </article>
+            </div>
+        </section>
+
+        <!-- Tema: Fornecedores ------------------------------------------- -->
+        <section class="dash-panel" id="painel-fornecedores" role="tabpanel" aria-labelledby="tab-fornecedores" data-panel="fornecedores" hidden>
+
+            <div class="dash-kpis dash-kpis--5" data-supplier-kpis aria-live="polite"></div>
+
+            <div class="dash-grid dash-grid--suppliers" data-supplier-grid>
+                <article class="card dash-card dash-card--sup-result" aria-labelledby="titulo-sup-resultado">
+                    <header class="dash-card__head">
+                        <div>
+                            <h2 class="dash-card__title" id="titulo-sup-resultado">Resultado da ficha vigente</h2>
+                            <p class="dash-card__subtitle" data-supplier-result-subtitle>Fornecedores ativos pelo resultado da qualificação mais recente</p>
+                        </div>
+                    </header>
+                    <div class="donut-layout">
+                        <div class="chart chart--donut" data-supplier-chart="result"></div>
+                        <ul class="donut-legend" data-supplier-result-legend></ul>
+                    </div>
+                </article>
+
+                <article class="card dash-card dash-card--sup-flow" aria-labelledby="titulo-sup-fichas">
+                    <header class="dash-card__head">
+                        <div>
+                            <h2 class="dash-card__title" id="titulo-sup-fichas">Qualificações por mês</h2>
+                            <p class="dash-card__subtitle" data-supplier-flow-subtitle>Fichas lançadas nos últimos 12 meses, por resultado</p>
+                        </div>
+                        <ul class="legend" data-supplier-flow-legend aria-label="Legenda"></ul>
+                    </header>
+                    <div class="chart chart--columns" data-supplier-chart="flow"></div>
+                </article>
+
+                <article class="card dash-card dash-card--sup-half" aria-labelledby="titulo-sup-categoria">
+                    <header class="dash-card__head">
+                        <div>
+                            <h2 class="dash-card__title" id="titulo-sup-categoria">Por categoria de fornecimento</h2>
+                            <p class="dash-card__subtitle" data-supplier-category-subtitle>Fornecedores ativos, homologados e não homologados</p>
+                        </div>
+                        <ul class="legend" data-supplier-category-legend aria-label="Legenda"></ul>
+                    </header>
+                    <div class="dash-card__body" data-supplier-categories></div>
+                </article>
+
+                <article class="card dash-card dash-card--sup-half" aria-labelledby="titulo-sup-vencimentos">
+                    <header class="dash-card__head">
+                        <div>
+                            <h2 class="dash-card__title" id="titulo-sup-vencimentos">Vencimentos à frente</h2>
+                            <p class="dash-card__subtitle" data-supplier-expiry-subtitle>Documentos vigentes vencidos e a vencer em até 90 dias</p>
+                        </div>
+                    </header>
+                    <div class="dash-card__body" data-supplier-expiry></div>
                 </article>
             </div>
         </section>

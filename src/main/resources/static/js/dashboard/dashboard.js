@@ -24,6 +24,7 @@ import { stackedColumns, donut, hbars, tipContent } from './charts.js';
 import { showCooperados } from './cooperados.js';
 import { showNips } from './nips.js';
 import { showLawsuits } from './lawsuits.js';
+import { showSuppliers } from './suppliers.js';
 
 // Cor de cada tipo pela ordem de id (Reciclável → água, Não Reciclável → laranja, Orgânico → azul).
 // A cor acompanha o tipo, nunca a posição no gráfico; validadas para daltonismo em claro e escuro.
@@ -32,10 +33,17 @@ const COLOR_RECYCLED = 'var(--color-chart-3)';
 const COLOR_NOT_RECYCLED = 'var(--color-chart-2)';
 const COLOR_OTHER = 'var(--color-text-faint)';
 
-// Role mínima para ver cada tema (a aba fica oculta via data-requires-role no HTML)
-const THEME_ROLES = { residuos: 'EMPLOYEE_WASTES', cooperados: 'MANAGER', nips: 'EMPLOYEE_ANS', processos: 'EMPLOYEE_LEGAL' };
+// Role(s) que liberam cada tema: basta uma (a aba fica oculta via data-requires-role no HTML).
+// Fornecedores fica fora da hierarquia (ADMINISTRATOR não herda EMPLOYEE_SUPPLIERS), por isso lista as duas
+const THEME_ROLES = {
+    residuos: 'EMPLOYEE_WASTES',
+    cooperados: 'MANAGER',
+    nips: 'EMPLOYEE_ANS',
+    processos: 'EMPLOYEE_LEGAL',
+    fornecedores: ['ADMINISTRATOR', 'EMPLOYEE_SUPPLIERS'],
+};
 const THEMES = Object.keys(THEME_ROLES);
-const THEME_TITLES = { residuos: 'Resíduos', cooperados: 'Cooperados', nips: "NIP's", processos: 'Processos Jurídicos' };
+const THEME_TITLES = { residuos: 'Resíduos', cooperados: 'Cooperados', nips: "NIP's", processos: 'Processos Jurídicos', fornecedores: 'Fornecedores' };
 
 // Nenhum tema até o usuário carregar: não dá para saber quais ele pode ver
 let allowedThemes = [];
@@ -45,6 +53,7 @@ const filtersEl = document.querySelector('[data-filters]');
 const coopFiltersEl = document.querySelector('[data-coop-filters]');
 const nipFiltersEl = document.querySelector('[data-nip-filters]');
 const lawsuitFiltersEl = document.querySelector('[data-lawsuit-filters]');
+const supplierFiltersEl = document.querySelector('[data-supplier-filters]');
 const presetsEl = document.querySelector('[data-presets]');
 const fromInput = document.querySelector('[data-from]');
 const toInput = document.querySelector('[data-to]');
@@ -241,7 +250,7 @@ function themeFromHash() {
 
 // Libera os temas do perfil; um #tema ausente ou não permitido na URL cai no primeiro permitido
 function applyThemeAccess(user) {
-    allowedThemes = THEMES.filter((theme) => hasRole(user, THEME_ROLES[theme]));
+    allowedThemes = THEMES.filter((theme) => [THEME_ROLES[theme]].flat().some((role) => hasRole(user, role)));
     const theme = themeFromHash() ?? allowedThemes[0];
     if (theme) selectTheme(theme);
 }
@@ -283,6 +292,7 @@ function selectTheme(theme) {
     if (theme === 'cooperados') showCooperados();
     if (theme === 'nips') showNips();
     if (theme === 'processos') showLawsuits();
+    if (theme === 'fornecedores') showSuppliers();
 }
 
 function renderTheme() {
@@ -292,11 +302,13 @@ function renderTheme() {
         tab.tabIndex = active ? 0 : -1;
     });
     document.querySelectorAll('[data-panel]').forEach((panel) => { panel.hidden = panel.dataset.panel !== state.theme; });
-    // Cada tema tem os próprios filtros: período/unidade em Resíduos, ano-base em Cooperados, ano/natureza em NIP's, objeto/justiça em Processos Jurídicos
+    // Cada tema tem os próprios filtros: período/unidade em Resíduos, ano-base em Cooperados, ano/natureza em NIP's,
+    // objeto/justiça em Processos Jurídicos e categoria em Fornecedores
     filtersEl.hidden = state.theme !== 'residuos';
     coopFiltersEl.hidden = state.theme !== 'cooperados';
     nipFiltersEl.hidden = state.theme !== 'nips';
     lawsuitFiltersEl.hidden = state.theme !== 'processos';
+    supplierFiltersEl.hidden = state.theme !== 'fornecedores';
     document.title = state.theme
         ? `Dashboard · ${THEME_TITLES[state.theme]} · Acompanhamento ESG`
         : 'Dashboard · Acompanhamento ESG';
