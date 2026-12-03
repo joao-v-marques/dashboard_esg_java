@@ -13,6 +13,8 @@
 .dash {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  /* Coluna presa à largura da tela: a barra de abas rola dentro dela em vez de alargar a página no celular */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   height: calc(100vh - var(--topbar-height) - 2 * var(--space-4));
   height: calc(100dvh - var(--topbar-height) - 2 * var(--space-4));
