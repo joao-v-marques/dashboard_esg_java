@@ -25,6 +25,7 @@ import { showCooperados } from './cooperados.js';
 import { showNips } from './nips.js';
 import { showLawsuits } from './lawsuits.js';
 import { showSuppliers } from './suppliers.js';
+import { showEnergy } from './energy.js';
 
 // Cor de cada tipo pela ordem de id (Reciclável → água, Não Reciclável → laranja, Orgânico → azul).
 // A cor acompanha o tipo, nunca a posição no gráfico; validadas para daltonismo em claro e escuro.
@@ -41,9 +42,10 @@ const THEME_ROLES = {
     nips: 'EMPLOYEE_ANS',
     processos: 'EMPLOYEE_LEGAL',
     fornecedores: ['ADMINISTRATOR', 'EMPLOYEE_SUPPLIERS'],
+    energia: 'EMPLOYEE_ENERGY',
 };
 const THEMES = Object.keys(THEME_ROLES);
-const THEME_TITLES = { residuos: 'Resíduos', cooperados: 'Cooperados', nips: "NIP's", processos: 'Processos Jurídicos', fornecedores: 'Fornecedores' };
+const THEME_TITLES = { residuos: 'Resíduos', cooperados: 'Cooperados', nips: "NIP's", processos: 'Processos Jurídicos', fornecedores: 'Fornecedores', energia: 'Energia' };
 
 // Nenhum tema até o usuário carregar: não dá para saber quais ele pode ver
 let allowedThemes = [];
@@ -54,6 +56,7 @@ const coopFiltersEl = document.querySelector('[data-coop-filters]');
 const nipFiltersEl = document.querySelector('[data-nip-filters]');
 const lawsuitFiltersEl = document.querySelector('[data-lawsuit-filters]');
 const supplierFiltersEl = document.querySelector('[data-supplier-filters]');
+const energyFiltersEl = document.querySelector('[data-energy-filters]');
 const presetsEl = document.querySelector('[data-presets]');
 const fromInput = document.querySelector('[data-from]');
 const toInput = document.querySelector('[data-to]');
@@ -293,6 +296,19 @@ function selectTheme(theme) {
     if (theme === 'nips') showNips();
     if (theme === 'processos') showLawsuits();
     if (theme === 'fornecedores') showSuppliers();
+    if (theme === 'energia') showEnergy();
+}
+
+// Em telas estreitas a barra de abas rola na horizontal: traz a aba ativa para dentro dela (sem mexer na rolagem da
+// página, que um scrollIntoView mexeria), para o tema aberto pelo #hash não ficar cortado no fim da barra
+function revealActiveTab() {
+    const tab = tabsEl.querySelector(`[data-tab="${state.theme}"]`);
+    if (!tab || tab.hidden) return;
+    const bar = tabsEl.getBoundingClientRect();
+    const rect = tab.getBoundingClientRect();
+    const margin = 4;
+    if (rect.right > bar.right - margin) tabsEl.scrollLeft += rect.right - bar.right + margin;
+    else if (rect.left < bar.left + margin) tabsEl.scrollLeft -= bar.left - rect.left + margin;
 }
 
 function renderTheme() {
@@ -301,14 +317,17 @@ function renderTheme() {
         tab.setAttribute('aria-selected', String(active));
         tab.tabIndex = active ? 0 : -1;
     });
+    // No frame seguinte: na 1ª seleção o shell.js ainda pode estar tirando o hidden das abas liberadas para o perfil
+    requestAnimationFrame(revealActiveTab);
     document.querySelectorAll('[data-panel]').forEach((panel) => { panel.hidden = panel.dataset.panel !== state.theme; });
     // Cada tema tem os próprios filtros: período/unidade em Resíduos, ano-base em Cooperados, ano/natureza em NIP's,
-    // objeto/justiça em Processos Jurídicos e categoria em Fornecedores
+    // objeto/justiça em Processos Jurídicos, categoria em Fornecedores e ano-base em Energia
     filtersEl.hidden = state.theme !== 'residuos';
     coopFiltersEl.hidden = state.theme !== 'cooperados';
     nipFiltersEl.hidden = state.theme !== 'nips';
     lawsuitFiltersEl.hidden = state.theme !== 'processos';
     supplierFiltersEl.hidden = state.theme !== 'fornecedores';
+    energyFiltersEl.hidden = state.theme !== 'energia';
     document.title = state.theme
         ? `Dashboard · ${THEME_TITLES[state.theme]} · Acompanhamento ESG`
         : 'Dashboard · Acompanhamento ESG';
