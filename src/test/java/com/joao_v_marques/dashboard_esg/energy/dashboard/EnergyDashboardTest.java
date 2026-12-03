@@ -57,6 +57,7 @@ class EnergyDashboardTest {
     //        fatura B consome 200 e injeta 50, compensa 40 de PB (diesel) e 20 de PA, total 105,00
     //        PA tem leitura do inversor de 500; PB não tem (usa os 50 injetados, é a única usina da UC B)
     //   Fev: fatura A consome 100 e injeta 200, sem compensação, total 70,00; PA sem inversor (usa os 200 injetados)
+    //   Saldo de créditos: A informa 100 em jan e 80 em fev; B não informa
     @Test
     void aggregatesAKnownScenario() throws Exception {
         int consumption = itemTypeId("TAXED_CONSUMPTION");
@@ -78,6 +79,8 @@ class EnergyDashboardTest {
         jdbc.update("""
                 INSERT INTO energy_generation_records (generation_plant_id, reference_month, gross_generation_kwh, inserted_by)
                 VALUES (?, '2031-01-01', 500, (SELECT id FROM users WHERE username = 'admin'))""", plantA);
+        setCreditBalance(unitA, "2031-01-01", "100");
+        setCreditBalance(unitA, "2031-02-01", "80");
 
         JsonNode dashboard = dashboard(2031);
 
@@ -92,6 +95,8 @@ class EnergyDashboardTest {
         assertDecimal(totals, "renewableCompensatedKwh", "80"); // 60 + 20 de PA; os 40 de PB são diesel
         assertDecimal(totals, "renewablePercentage", "20.00");  // 80 / 400
         assertDecimal(totals, "totalAmount", "215.00");
+        assertDecimal(totals, "compensatedAmount", "85.00");   // 40 + 30 + 15, positivo
+        assertDecimal(totals, "creditBalanceKwh", "80");       // último saldo de A; B não informou
 
         JsonNode months = dashboard.get("months");
         assertThat(months.size()).isEqualTo(12);
@@ -105,6 +110,7 @@ class EnergyDashboardTest {
         assertDecimal(january, "renewableCompensatedKwh", "80");
         assertDecimal(january, "renewablePercentage", "26.67"); // 80 / 300, HALF_UP
         assertDecimal(january, "totalAmount", "145.00");
+        assertDecimal(january, "compensatedAmount", "85.00");
         assertPlant(january, plantA, "500", "INVERTER");
         assertPlant(january, plantB, "50", "BILL");
 
@@ -112,6 +118,7 @@ class EnergyDashboardTest {
         assertDecimal(february, "consumedKwh", "100");
         assertDecimal(february, "generatedKwh", "200");
         assertDecimal(february, "renewablePercentage", "0");
+        assertDecimal(february, "compensatedAmount", "0");
         assertPlant(february, plantA, "200", "BILL");
         assertPlant(february, plantB, null, null);
 
@@ -129,6 +136,8 @@ class EnergyDashboardTest {
         assertDecimal(unitASummary, "compensatedKwh", "60");
         assertDecimal(unitASummary, "renewablePercentage", "30.00");
         assertDecimal(unitASummary, "totalAmount", "110.00");
+        assertDecimal(unitASummary, "compensatedAmount", "40.00");
+        assertDecimal(unitASummary, "creditBalanceKwh", "80");  // a fatura mais recente, não a soma
 
         JsonNode unitBSummary = consumerUnit(dashboard, unitB);
         assertThat(unitBSummary.get("billCount").asInt()).isEqualTo(1);
@@ -136,6 +145,8 @@ class EnergyDashboardTest {
         assertDecimal(unitBSummary, "renewableCompensatedKwh", "20");
         assertDecimal(unitBSummary, "renewablePercentage", "10.00");
         assertDecimal(unitBSummary, "totalAmount", "105.00");
+        assertDecimal(unitBSummary, "compensatedAmount", "45.00");
+        assertThat(unitBSummary.get("creditBalanceKwh").isNull()).isTrue();
     }
 
     // Com duas usinas na mesma UC a fatura não diz quanto veio de cada uma: sem inversor, as duas ficam sem valor
@@ -209,6 +220,11 @@ class EnergyDashboardTest {
         MockMultipartFile part = new MockMultipartFile("data", "", MediaType.APPLICATION_JSON_VALUE, objectMapper.writeValueAsBytes(data));
         mvc.perform(multipart("/api/energy-bills").file(part).header("Authorization", bearer()))
                 .andExpect(status().isCreated());
+    }
+
+    private void setCreditBalance(int consumerUnitId, String month, String balance) {
+        jdbc.update("UPDATE energy_bills SET credit_balance_kwh = ? WHERE consumer_unit_id = ? AND reference_month = CAST(? AS date)",
+                new BigDecimal(balance), consumerUnitId, month);
     }
 
     private static Map<String, Object> item(int itemTypeId, Integer generationPlantId, String kwh, String amount) {

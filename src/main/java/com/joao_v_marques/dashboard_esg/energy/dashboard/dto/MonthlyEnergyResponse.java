@@ -14,6 +14,8 @@ public record MonthlyEnergyResponse(
         BigDecimal renewableCompensatedKwh,
         BigDecimal renewablePercentage,
         BigDecimal totalAmount,
+        // Valor abatido da conta pelas compensações (R$, positivo)
+        BigDecimal compensatedAmount,
         List<PlantGenerationResponse> plants
 ) {
 }

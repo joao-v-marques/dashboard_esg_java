@@ -10,6 +10,10 @@ public record EnergyTotalsResponse(
         BigDecimal compensatedKwh,
         BigDecimal renewableCompensatedKwh,
         BigDecimal renewablePercentage,
-        BigDecimal totalAmount
+        BigDecimal totalAmount,
+        // Valor abatido da conta pelas compensações (R$, positivo)
+        BigDecimal compensatedAmount,
+        // Soma do saldo de créditos da última fatura com saldo de cada UC no ano; null se nenhuma informou
+        BigDecimal creditBalanceKwh
 ) {
 }

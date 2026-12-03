@@ -66,13 +66,14 @@ public class EnergyDashboardService {
         List<Integer> availableYears = billRepository.findAvailableYears();
 
         List<MonthlyEnergyResponse> months = monthly(baseYear, bills, compensations, records, plants);
+        List<ConsumerUnitEnergyResponse> consumerUnits = byConsumerUnit(bills, compensations);
 
         return new EnergyDashboardResponse(
                 baseYear,
                 availableYears.isEmpty() ? List.of(baseYear) : availableYears,
-                totals(months),
+                totals(months, consumerUnits),
                 months,
-                byConsumerUnit(bills, compensations)
+                consumerUnits
         );
     }
 
@@ -108,6 +109,7 @@ public class EnergyDashboardService {
                     renewable,
                     percentage(renewable, consumed),
                     sum(monthBills.stream().map(EnergyBill::getTotalAmount)),
+                    compensatedAmount(monthCompensations),
                     generation
             ));
         }
@@ -164,9 +166,14 @@ public class EnergyDashboardService {
 
     // Totais do ano: toda fatura cai em um dos 12 meses, então os totais são a soma dos meses (a geração já vem
     // resolvida por usina); o % é recalculado das somas do ano, não é média dos percentuais mensais
-    private EnergyTotalsResponse totals(List<MonthlyEnergyResponse> months) {
+    // O saldo de créditos não é soma de meses: é a soma do saldo atual de cada UC (o da última fatura que informou)
+    private EnergyTotalsResponse totals(List<MonthlyEnergyResponse> months, List<ConsumerUnitEnergyResponse> consumerUnits) {
         BigDecimal consumed = sum(months.stream().map(MonthlyEnergyResponse::consumedKwh));
         BigDecimal renewable = sum(months.stream().map(MonthlyEnergyResponse::renewableCompensatedKwh));
+        List<BigDecimal> balances = consumerUnits.stream()
+                .map(ConsumerUnitEnergyResponse::creditBalanceKwh)
+                .filter(Objects::nonNull)
+                .toList();
 
         return new EnergyTotalsResponse(
                 months.stream().mapToInt(MonthlyEnergyResponse::billCount).sum(),
@@ -175,7 +182,9 @@ public class EnergyDashboardService {
                 sum(months.stream().map(MonthlyEnergyResponse::compensatedKwh)),
                 renewable,
                 percentage(renewable, consumed),
-                sum(months.stream().map(MonthlyEnergyResponse::totalAmount))
+                sum(months.stream().map(MonthlyEnergyResponse::totalAmount)),
+                sum(months.stream().map(MonthlyEnergyResponse::compensatedAmount)),
+                balances.isEmpty() ? null : sum(balances.stream())
         );
     }
 
@@ -205,7 +214,9 @@ public class EnergyDashboardService {
                             sum(unitCompensations.stream().map(EnergyBillItem::getKwh)),
                             renewable,
                             percentage(renewable, consumed),
-                            sum(unitBills.stream().map(EnergyBill::getTotalAmount))
+                            sum(unitBills.stream().map(EnergyBill::getTotalAmount)),
+                            compensatedAmount(unitCompensations),
+                            latestCreditBalance(unitBills)
                     );
                 })
                 .sorted(Comparator.comparing(ConsumerUnitEnergyResponse::consumerUnitName))
@@ -217,6 +228,20 @@ public class EnergyDashboardService {
         return sum(compensations.stream()
                 .filter(item -> item.getGenerationPlant().getSourceType().isRenewable())
                 .map(EnergyBillItem::getKwh));
+    }
+
+    // Quanto as compensações abateram da conta: os itens vêm negativos (R$) e o dashboard mostra o valor positivo
+    private BigDecimal compensatedAmount(List<EnergyBillItem> compensations) {
+        return sum(compensations.stream().map(EnergyBillItem::getAmount)).negate();
+    }
+
+    // Saldo de créditos da UC: o da fatura mais recente do ano que informou saldo (credit_balance_kwh é opcional)
+    private BigDecimal latestCreditBalance(List<EnergyBill> unitBills) {
+        return unitBills.stream()
+                .filter(bill -> bill.getCreditBalanceKwh() != null)
+                .max(Comparator.comparing(EnergyBill::getReferenceMonth))
+                .map(EnergyBill::getCreditBalanceKwh)
+                .orElse(null);
     }
 
     // Valores opcionais (injected_kwh, geração sem dado) entram como ausentes, não como zero
