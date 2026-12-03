@@ -113,7 +113,7 @@
                     <span>Início</span>
                 </a>
             </li>
-            <li data-requires-role="EMPLOYEE_WASTES EMPLOYEE_ANS" hidden>
+            <li data-requires-role="EMPLOYEE_WASTES EMPLOYEE_ANS EMPLOYEE_SUPPLIERS" hidden>
                 <a class="sidebar__link" th:href="@{/dashboard}"
                    th:classappend="${active == 'dashboard'} ? 'is-active'"
                    th:attr="aria-current=${active == 'dashboard'} ? 'page' : null">

@@ -46,9 +46,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/banks/**").hasRole(Role.ADMINISTRATOR)
                         .requestMatchers(HttpMethod.PATCH, "/api/banks/**").hasRole(Role.ADMINISTRATOR)
 
-                        // Dashboard: quem vê ao menos um tema (Resíduos ou NIP's). Cada aba é escondida no front
-                        // conforme a role, e a API de cada tema continua exigindo a própria role
-                        .requestMatchers("/dashboard").hasAnyRole(Role.EMPLOYEE_WASTES, Role.EMPLOYEE_ANS)
+                        // Dashboard: quem vê ao menos um tema (Resíduos, NIP's ou Fornecedores). Cada aba é escondida no front
+                        // conforme a role, e a API de cada tema continua exigindo a própria role.
+                        // EMPLOYEE_SUPPLIERS fica fora da hierarquia, por isso entra explicitamente
+                        .requestMatchers("/dashboard").hasAnyRole(Role.EMPLOYEE_WASTES, Role.EMPLOYEE_ANS, Role.EMPLOYEE_SUPPLIERS)
 
                         // Módulo de resíduos: EMPLOYEE_WASTES e acima (MANAGER, ADMINISTRATOR) pela hierarquia
                         .requestMatchers("/wastes", "/api/waste-records/**", "/api/waste-types/**").hasRole(Role.EMPLOYEE_WASTES)
