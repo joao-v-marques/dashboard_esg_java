@@ -1,7 +1,7 @@
 /* ==========================================================================
    charts.js — gráficos SVG/HTML feitos à mão para o dashboard (sem
-   dependências): colunas empilhadas, rosca e barras horizontais, mais o
-   tooltip compartilhado.
+   dependências): colunas empilhadas, rosca, barras horizontais e mapa de
+   calor, mais o tooltip compartilhado.
 
    Cada gráfico ocupa 100% do container (que define o tamanho pelo CSS) e é
    redesenhado quando o container muda de tamanho. Cores chegam como
@@ -146,13 +146,14 @@ function topRoundedRect(x, y, w, h, r) {
  *   describe: (categoryIndex: number) => string,
  *   grouped?: boolean,   // séries lado a lado na faixa em vez de empilhadas (rótulo só na 1ª série)
  *   integer?: boolean,   // eixo Y só com inteiros (contagens)
+ *   caps?: boolean,      // rótulo de valor no topo da maior e da última coluna (padrão true)
  * }} options
  */
 export function stackedColumns(container, options) {
     mount(container, () => drawStackedColumns(container, options));
 }
 
-function drawStackedColumns(container, { categories, series, value, formatValue, tooltip, describe, grouped = false, integer = false }) {
+function drawStackedColumns(container, { categories, series, value, formatValue, tooltip, describe, grouped = false, integer = false, caps = true }) {
     const width = container.clientWidth;
     const height = container.clientHeight;
     container.replaceChildren();
@@ -233,14 +234,15 @@ function drawStackedColumns(container, { categories, series, value, formatValue,
 
         // Rótulo do total: em todas as colunas se forem poucas; senão só no maior e no último mês
         const total = capValues[index];
-        if (total > 0 && (categories.length <= 6 || index === maxIndex || index === lastIndex)) {
+        if (caps && total > 0 && (categories.length <= 6 || index === maxIndex || index === lastIndex)) {
             const capX = grouped ? bandX + (band - (barW * series.length + GAP * (series.length - 1))) / 2 + barW / 2 : x + barW / 2;
             const cap = svgEl('text', { x: capX, y: y(total) - 6, class: 'chart-cap', 'text-anchor': 'middle' });
             cap.textContent = formatValue(total);
             group.append(cap);
         }
 
-        if (index % labelEvery === 0 || index === lastIndex) {
+        // A última categoria sempre tem rótulo; o da cadência logo antes dela sai se ficaria colado ("Nov Dez")
+        if ((index % labelEvery === 0 && (labelEvery === 1 || lastIndex - index >= labelEvery)) || index === lastIndex) {
             const label = svgEl('text', { x: bandX + band / 2, y: height - margin.bottom + 16, class: 'chart-tick chart-tick--x', 'text-anchor': 'middle' });
             label.textContent = category.label;
             group.append(label);
@@ -374,4 +376,73 @@ export function hbars(container, { rows, tooltip, describe }) {
         list.append(item);
     });
     container.append(list);
+}
+
+/* Mapa de calor (HTML) ------------------------------------------------------ */
+
+/**
+ * Linhas x colunas com a intensidade em degraus de uma escala sequencial (1 a `steps`, do mais claro ao
+ * mais escuro). O tom de cada degrau fica no CSS (.heatmap__cell[data-step]), então o tema não exige redesenho.
+ * Célula 'missing' (sem dado) fica hachurada e 'off' (fora de operação) fica vazia; `flag` marca a célula com
+ * um ponto (ex.: valor estimado). Cada linha é focável: o foco mostra o resumo da linha no tooltip.
+ * @param {HTMLElement} container
+ * @param {{
+ *   columns: { key: string, label: string }[],
+ *   rows: { key: string, label: string, meta?: string, totalText: string, totalMeta?: string,
+ *           cells: { state: 'value' | 'missing' | 'off', value?: number, flag?: boolean }[] }[],
+ *   steps?: number, totalLabel?: string,
+ *   tooltip: (row, columnIndex) => Node, rowTooltip: (row) => Node,
+ *   describe: (row) => string, describeCell: (row, columnIndex) => string,
+ * }} options
+ */
+export function heatmap(container, { columns, rows, steps = 5, totalLabel = 'Total', tooltip, rowTooltip, describe, describeCell }) {
+    container.replaceChildren();
+    const max = Math.max(...rows.flatMap((row) => row.cells.filter((cell) => cell.state === 'value').map((cell) => cell.value)), 0);
+    const stepOf = (value) => (max > 0 && value > 0 ? Math.max(1, Math.ceil((value / max) * steps)) : 0);
+
+    const grid = el('div', 'heatmap');
+    grid.style.setProperty('--heat-cols', String(columns.length));
+
+    const head = el('div', 'heatmap__row heatmap__row--head');
+    head.setAttribute('aria-hidden', 'true');
+    head.append(el('span', 'heatmap__label'));
+    columns.forEach((column) => head.append(el('span', 'heatmap__col', column.label)));
+    head.append(el('span', 'heatmap__total', totalLabel));
+    grid.append(head);
+
+    const list = el('ul', 'heatmap__rows');
+    rows.forEach((row) => {
+        const item = el('li', 'heatmap__row');
+        item.tabIndex = 0;
+        item.setAttribute('aria-label', describe(row));
+
+        const label = el('span', 'heatmap__label');
+        label.append(el('span', 'heatmap__name', row.label));
+        if (row.meta) label.append(el('span', 'heatmap__meta', row.meta));
+        item.append(label);
+
+        row.cells.forEach((cell, index) => {
+            const node = el('span', `heatmap__cell heatmap__cell--${cell.state}${cell.flag ? ' is-flagged' : ''}`);
+            if (cell.state === 'value') node.dataset.step = String(stepOf(cell.value));
+            node.setAttribute('role', 'img');
+            node.setAttribute('aria-label', describeCell(row, index));
+            bindTip(node, () => tooltip(row, index));
+            item.append(node);
+        });
+
+        const total = el('span', 'heatmap__total');
+        total.append(el('span', 'heatmap__total-value', row.totalText));
+        if (row.totalMeta) total.append(el('span', 'heatmap__meta', row.totalMeta));
+        item.append(total);
+
+        // O foco pelo teclado mostra o resumo da linha (no mouse, cada célula tem o seu tooltip)
+        item.addEventListener('focus', () => {
+            const rect = item.getBoundingClientRect();
+            showTip(rowTooltip(row), rect.left + rect.width / 2, rect.top);
+        });
+        item.addEventListener('blur', hideTip);
+        list.append(item);
+    });
+    grid.append(list);
+    container.append(grid);
 }
